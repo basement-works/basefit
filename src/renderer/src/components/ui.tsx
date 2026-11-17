@@ -1,0 +1,342 @@
+import { useEffect, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from 'react'
+import { Check, Minus, Search, X } from 'lucide-react'
+import { bytesParts, cx } from '@/lib/format'
+
+type Variant = 'primary' | 'secondary' | 'ghost' | 'danger'
+
+export function Button({
+  variant = 'secondary',
+  size = 'md',
+  className,
+  children,
+  ...rest
+}: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant; size?: 'sm' | 'md' | 'lg' }) {
+  return (
+    <button
+      {...rest}
+      className={cx(
+        'inline-flex items-center justify-center gap-2 rounded-lg font-medium whitespace-nowrap transition-[background,color,border,box-shadow,transform] duration-150 active:translate-y-px disabled:pointer-events-none disabled:opacity-45',
+        size === 'sm' && 'h-8 px-3 text-[13px]',
+        size === 'md' && 'h-9 px-4 text-[13.5px]',
+        size === 'lg' && 'h-11 px-6 text-[14.5px]',
+        variant === 'primary' && 'bg-accent text-accent-ink hover:bg-accent-hover shadow-[inset_0_1px_0_rgb(255_255_255/0.12)]',
+        variant === 'secondary' && 'border border-line-strong bg-raised text-ink hover:bg-sunken/60',
+        variant === 'ghost' && 'text-ink-2 hover:bg-sunken hover:text-ink',
+        variant === 'danger' && 'bg-red text-white hover:opacity-90',
+        className
+      )}
+    >
+      {children}
+    </button>
+  )
+}
+
+export function Checkbox({ state, onChange, label }: { state: boolean | 'mixed'; onChange: (next: boolean) => void; label?: string }) {
+  const on = state === true || state === 'mixed'
+  return (
+    <button
+      role="checkbox"
+      aria-checked={state === 'mixed' ? 'mixed' : state}
+      aria-label={label}
+      onClick={(e) => {
+        e.stopPropagation()
+        onChange(state !== true)
+      }}
+      className={cx(
+        'grid size-[18px] shrink-0 place-items-center rounded-[5px] border transition-colors',
+        on ? 'border-accent bg-accent text-accent-ink' : 'border-line-strong bg-raised hover:border-muted'
+      )}
+    >
+      {state === true && <Check size={12} strokeWidth={3} />}
+      {state === 'mixed' && <Minus size={12} strokeWidth={3} />}
+    </button>
+  )
+}
+
+export function Meter({ value, className, tone = 'accent' }: { value: number; className?: string; tone?: 'accent' | 'amber' | 'red' | 'ink' }) {
+  const pct = Math.max(0, Math.min(1, value)) * 100
+  return (
+    <div className={cx('h-1.5 overflow-hidden rounded-full bg-sunken', className)}>
+      <div
+        className={cx(
+          'h-full rounded-full transition-[width] duration-500 ease-out',
+          tone === 'accent' && 'bg-accent',
+          tone === 'amber' && 'bg-amber',
+          tone === 'red' && 'bg-red',
+          tone === 'ink' && 'bg-ink-2'
+        )}
+        style={{ width: `${pct}%` }}
+      />
+    </div>
+  )
+}
+
+export function Indeterminate({ className }: { className?: string }) {
+  return (
+    <div className={cx('relative h-1 overflow-hidden rounded-full bg-sunken', className)}>
+      <div className="indeterminate absolute inset-y-0 w-2/5 rounded-full bg-accent" />
+    </div>
+  )
+}
+
+export function Dot({ className }: { className?: string }) {
+  return <span className={cx('breathe inline-block size-1.5 rounded-full bg-accent', className)} />
+}
+
+export function Tag({ children, tone = 'neutral', title }: { children: ReactNode; tone?: 'neutral' | 'amber' | 'accent' | 'red'; title?: string }) {
+  return (
+    <span
+      title={title}
+      className={cx(
+        'inline-flex h-5 items-center gap-1 rounded-md px-1.5 text-[11.5px] font-medium whitespace-nowrap',
+        tone === 'neutral' && 'bg-sunken text-muted',
+        tone === 'amber' && 'bg-amber-soft text-amber',
+        tone === 'accent' && 'bg-accent-soft text-accent',
+        tone === 'red' && 'bg-red-soft text-red'
+      )}
+    >
+      {children}
+    </span>
+  )
+}
+
+/** Animates a number towards its target; gives sizes a sense of weight without being showy. */
+export function useTween(target: number, ms = 700) {
+  const [v, setV] = useState(target)
+  const from = useRef(target)
+  useEffect(() => {
+    const start = performance.now()
+    const a = from.current
+    let raf = 0
+    const tick = (now: number) => {
+      const t = Math.min(1, (now - start) / ms)
+      const eased = 1 - Math.pow(1 - t, 3)
+      const val = a + (target - a) * eased
+      setV(val)
+      from.current = val
+      if (t < 1) raf = requestAnimationFrame(tick)
+    }
+    raf = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(raf)
+  }, [target, ms])
+  return v
+}
+
+export function BigBytes({ value, className, unitClass }: { value: number; className?: string; unitClass?: string }) {
+  const v = useTween(value)
+  const [n, u] = bytesParts(v)
+  return (
+    <span className={cx('num font-display tracking-[-0.02em]', className)}>
+      {n}
+      <span className={cx('ml-1.5 font-sans tracking-normal text-muted', unitClass ?? 'text-[0.45em] font-medium')}>{u}</span>
+    </span>
+  )
+}
+
+export interface SearchProps {
+  value: string
+  onChange: (v: string) => void
+  placeholder?: string
+}
+
+export function SearchField({ value, onChange, placeholder = 'Search' }: SearchProps) {
+  const ref = useRef<HTMLInputElement>(null)
+  useEffect(() => {
+    const h = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'f') {
+        e.preventDefault()
+        ref.current?.focus()
+        ref.current?.select()
+      }
+    }
+    window.addEventListener('keydown', h)
+    return () => window.removeEventListener('keydown', h)
+  }, [])
+  return (
+    <label className="group relative flex h-9 w-60 items-center">
+      <Search size={15} className="pointer-events-none absolute left-3 text-faint group-focus-within:text-accent" />
+      <input
+        ref={ref}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        onKeyDown={(e) => e.key === 'Escape' && onChange('')}
+        placeholder={placeholder}
+        spellCheck={false}
+        aria-label={placeholder}
+        className="h-full w-full rounded-lg border border-line bg-raised pr-14 pl-9 text-[13px] text-ink outline-none placeholder:text-faint focus:border-accent focus:ring-2 focus:ring-accent-soft"
+      />
+      {value ? (
+        <button aria-label="Clear search" onClick={() => onChange('')} className="absolute right-2 grid size-6 place-items-center rounded-md text-faint hover:bg-sunken hover:text-ink">
+          <X size={13} />
+        </button>
+      ) : (
+        <kbd className="pointer-events-none absolute right-2.5 rounded border border-line px-1.5 font-sans text-[10.5px] text-faint">Ctrl F</kbd>
+      )}
+    </label>
+  )
+}
+
+/** Case-insensitive "all words appear somewhere" match. */
+export function matches(q: string, ...fields: (string | undefined | null)[]): boolean {
+  const words = q.toLowerCase().trim().split(/\s+/).filter(Boolean)
+  if (!words.length) return true
+  const hay = fields.filter(Boolean).join(' ').toLowerCase()
+  return words.every((w) => hay.includes(w))
+}
+
+export function Switch({ on, onChange, label }: { on: boolean; onChange: (v: boolean) => void; label: string }) {
+  return (
+    <button
+      role="switch"
+      aria-checked={on}
+      aria-label={label}
+      onClick={() => onChange(!on)}
+      className={cx('relative h-[22px] w-[38px] shrink-0 rounded-full transition-colors', on ? 'bg-accent' : 'bg-line-strong')}
+    >
+      <span className={cx('absolute top-[3px] left-[3px] size-4 rounded-full bg-white shadow-sm transition-transform duration-200', on && 'translate-x-4')} />
+    </button>
+  )
+}
+
+export interface RingSegment {
+  id: string
+  value: number
+  color: string
+  label?: string
+}
+
+/** Segmented donut gauge. Segments animate as values stream in. */
+export function Ring({
+  segments,
+  total,
+  size = 220,
+  thickness = 18,
+  active,
+  onHover,
+  children
+}: {
+  segments: RingSegment[]
+  total: number
+  size?: number
+  thickness?: number
+  active?: string | null
+  onHover?: (id: string | null) => void
+  children?: ReactNode
+}) {
+  const r = (size - thickness) / 2
+  // Start empty and sweep in on mount, like a gauge powering up.
+  const [ready, setReady] = useState(false)
+  useEffect(() => {
+    const id = requestAnimationFrame(() => requestAnimationFrame(() => setReady(true)))
+    return () => cancelAnimationFrame(id)
+  }, [])
+  const c = 2 * Math.PI * r
+  const gap = segments.length > 1 ? Math.min(3, c * 0.004) : 0
+  let offset = 0
+  return (
+    <div className="relative shrink-0" style={{ width: size, height: size }}>
+      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="-rotate-90">
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--sunken)" strokeWidth={thickness} />
+        {total > 0 &&
+          segments.map((s) => {
+            const len = ready ? Math.max(0, (s.value / total) * c - gap) : 0
+            const el = (
+              <circle
+                key={s.id}
+                cx={size / 2}
+                cy={size / 2}
+                r={r}
+                fill="none"
+                stroke={s.color}
+                strokeWidth={active === s.id ? thickness + 4 : thickness}
+                strokeDasharray={`${len} ${c - len}`}
+                strokeDashoffset={-offset}
+                onMouseEnter={() => onHover?.(s.id)}
+                onMouseLeave={() => onHover?.(null)}
+                style={{ transition: 'stroke-dasharray 900ms cubic-bezier(.2,.7,.2,1), stroke-dashoffset 900ms cubic-bezier(.2,.7,.2,1), stroke 400ms, stroke-width 200ms, opacity 200ms', opacity: active && active !== s.id ? 0.35 : 1 }}
+              >
+                {s.label && <title>{s.label}</title>}
+              </circle>
+            )
+            offset += ready ? (s.value / total) * c : 0
+            return el
+          })}
+      </svg>
+      <div className="absolute inset-0 grid place-items-center text-center">{children}</div>
+    </div>
+  )
+}
+
+export function Page({
+  title,
+  subtitle,
+  actions,
+  search,
+  children
+}: {
+  title: string
+  subtitle?: ReactNode
+  actions?: ReactNode
+  search?: SearchProps
+  children: ReactNode
+}) {
+  return (
+    <div className="flex h-full flex-col">
+      <header className="drag flex min-h-[92px] items-end justify-between gap-6 px-10 pt-11 pb-5">
+        <div className="min-w-0">
+          <h1 className="font-display text-[26px] leading-tight font-semibold tracking-[-0.015em]">{title}</h1>
+          {subtitle && <div className="mt-1 max-w-[62ch] text-[13.5px] text-muted">{subtitle}</div>}
+        </div>
+        {(actions || search) && (
+          <div className="no-drag flex shrink-0 items-center gap-2">
+            {actions}
+            {search && <SearchField {...search} />}
+          </div>
+        )}
+      </header>
+      <div className="scroll min-h-0 flex-1 px-10 pb-10">{children}</div>
+    </div>
+  )
+}
+
+export function Dialog({ open, onClose, children }: { open: boolean; onClose: () => void; children: ReactNode }) {
+  useEffect(() => {
+    if (!open) return
+    const h = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
+    window.addEventListener('keydown', h)
+    return () => window.removeEventListener('keydown', h)
+  }, [open, onClose])
+  if (!open) return null
+  return (
+    <div className="fixed inset-0 z-50 grid place-items-center bg-[rgb(20_20_18/0.28)] p-6 backdrop-blur-[2px]" onMouseDown={onClose}>
+      <div role="dialog" aria-modal className="rise w-full max-w-[440px] rounded-2xl border border-line bg-raised p-6 shadow-soft" onMouseDown={(e) => e.stopPropagation()}>
+        {children}
+      </div>
+    </div>
+  )
+}
+
+export function Empty({ icon, title, children }: { icon: ReactNode; title: string; children?: ReactNode }) {
+  return (
+    <div className="flex flex-col items-center justify-center py-16 text-center">
+      <div className="mb-4 grid size-11 place-items-center rounded-xl border border-line bg-raised text-muted">{icon}</div>
+      <p className="font-medium">{title}</p>
+      {children && <div className="mt-1 max-w-[46ch] text-[13px] text-muted">{children}</div>}
+    </div>
+  )
+}
+
+export function Section({ label, aside, children, className }: { label: string; aside?: ReactNode; children: ReactNode; className?: string }) {
+  return (
+    <section className={className}>
+      <div className="mb-2.5 flex items-baseline justify-between">
+        <h2 className="text-[12.5px] font-semibold text-muted">{label}</h2>
+        {aside}
+      </div>
+      {children}
+    </section>
+  )
+}
+
+/** Ranked colour: index 0 (the biggest) is red, then orange, amber, lime, green, teal, blue… */
+export const rankColor = (i: number) => (i >= 0 && i < 10 ? `var(--r${i})` : 'var(--k-other)')
