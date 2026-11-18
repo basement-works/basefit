@@ -1,21 +1,27 @@
 /**
- * Basefit mark — "pulse disk": a drive platter with a calm vital-sign line running through it.
- * Storage + health, nothing more. Two strokes on a 32-unit grid, legible from 16px.
+ * Basefit mark — Bit's face: two eyes and a smile on the terracotta tile.
+ * The same character as the in-app mascot, reduced to three marks so it reads from 16px.
  */
 export const LOGO = {
-  disk: { cx: 16, cy: 16, r: 9, width: 2.2, opacity: 0.5 },
-  // Baseline joins the disk edge on both sides; one clean beat in the middle.
-  pulse: 'M7 16.4h4.5l1.9-4.2 2.9 8.4 2.1-6.1 1.3 1.9H25',
-  pulseWidth: 2.3,
+  eyes: [
+    { cx: 11.6, cy: 14 },
+    { cx: 20.4, cy: 14 }
+  ],
+  eyeR: 2.1,
+  smile: 'M10.6 19.4q5.4 5 10.8 0',
+  smileWidth: 2.6,
   top: '#d97757',
   bottom: '#c8603e'
 }
 
-const inner = (id: string) =>
+/** The tile + face markup on the 32-unit grid; shared by the app, icons and art. */
+export const logoInner = (id: string) =>
   `<defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${LOGO.top}"/><stop offset="1" stop-color="${LOGO.bottom}"/></linearGradient></defs>` +
   `<rect width="32" height="32" rx="8.5" fill="url(#${id})"/>` +
-  `<circle cx="${LOGO.disk.cx}" cy="${LOGO.disk.cy}" r="${LOGO.disk.r}" fill="none" stroke="#fff" stroke-width="${LOGO.disk.width}" stroke-opacity="${LOGO.disk.opacity}"/>` +
-  `<path d="${LOGO.pulse}" fill="none" stroke="#fff" stroke-width="${LOGO.pulseWidth}" stroke-linecap="round" stroke-linejoin="round"/>`
+  LOGO.eyes.map((e) => `<circle cx="${e.cx}" cy="${e.cy}" r="${LOGO.eyeR}" fill="#fff"/>`).join('') +
+  `<path d="${LOGO.smile}" fill="none" stroke="#fff" stroke-width="${LOGO.smileWidth}" stroke-linecap="round" stroke-linejoin="round"/>`
+
+const inner = logoInner
 
 /** Standalone SVG markup, with padding suited to an app icon. */
 export function logoSvg(size: number): string {

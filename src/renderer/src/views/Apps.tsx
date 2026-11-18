@@ -401,7 +401,7 @@ function PcDetail({ app, icon, onClose, onRemoved, onDone }: { app: InstalledApp
     <Dialog open={forceAsk} onClose={() => setForceAsk(false)}>
       <h3 className="font-display text-[18px] font-semibold">Force remove {app.name}?</h3>
       <p className="mt-1.5 text-[13.5px] text-muted">
-        For apps whose uninstaller is broken or refuses to run. With administrator rights, Basefit closes the app, deletes its program folder, its entry in Windows’ app list and its shortcuts. This is permanent.
+        Removes the app folder, its Windows entry and shortcuts. Can’t be undone.
       </p>
       <div className="mt-6 flex justify-end gap-2">
         <Button variant="ghost" onClick={() => setForceAsk(false)}>
@@ -574,8 +574,8 @@ function PcDetail({ app, icon, onClose, onRemoved, onDone }: { app: InstalledApp
         <h3 className="font-display text-[18px] font-semibold">Uninstall {app.name}?</h3>
         <p className="mt-1.5 text-[13.5px] text-muted">
           {app.source === 'store'
-            ? 'The app and its data are removed from this PC.'
-            : `Basefit opens ${app.name}’s own uninstaller. When it finishes, Basefit looks for leftover folders so you can remove those too.`}
+            ? 'Removes the app and its data.'
+            : 'Runs its uninstaller, then checks for leftovers.'}
         </p>
         <div className="mt-6 flex justify-end gap-2">
           <Button variant="ghost" onClick={() => setU({ step: 'idle' })}>
@@ -635,8 +635,8 @@ function AndroidDetail({ app, icon, serial, onClose, onRemoved, onDone }: { app:
         <h3 className="font-display text-[18px] font-semibold">{confirm === 'data' ? `Clear all of ${app.name}’s data?` : `Uninstall ${app.name}?`}</h3>
         <p className="mt-1.5 text-[13.5px] text-muted">
           {confirm === 'data'
-            ? 'The app goes back to how it was when first installed: you’ll be signed out and its settings and offline files are deleted. This can’t be undone.'
-            : 'The app and its data are removed from the phone. You can reinstall it from the Play Store.'}
+            ? 'Signs you out and resets the app. Can’t be undone.'
+            : 'Removes the app and its data from the phone.'}
         </p>
         <div className="mt-6 flex justify-end gap-2">
           <Button variant="ghost" onClick={() => setConfirm(null)}>

@@ -52,7 +52,7 @@ export default function SettingsView() {
               onBlur={() => adb !== settings.adbPath && updateSettings({ adbPath: adb.trim() })}
               placeholder="C:\platform-tools\adb.exe"
               spellCheck={false}
-              className="h-9 w-72 rounded-lg border border-line-strong bg-panel px-3 font-mono text-[12.5px] outline-none placeholder:text-faint focus:border-accent focus:ring-2 focus:ring-accent-soft"
+              className="h-9 w-72 rounded-lg border border-line-strong bg-panel px-3 font-mono text-[12.5px] outline-none placeholder:text-faint focus:border-accent"
             />
           </div>
         </Row>

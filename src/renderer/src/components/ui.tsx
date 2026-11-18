@@ -164,7 +164,7 @@ export function SearchField({ value, onChange, placeholder = 'Search' }: SearchP
         placeholder={placeholder}
         spellCheck={false}
         aria-label={placeholder}
-        className="h-full w-full rounded-lg border border-line bg-raised pr-14 pl-9 text-[13px] text-ink outline-none placeholder:text-faint focus:border-accent focus:ring-2 focus:ring-accent-soft"
+        className="h-full w-full rounded-lg border border-line bg-raised pr-14 pl-9 text-[13px] text-ink outline-none placeholder:text-faint focus:border-accent"
       />
       {value ? (
         <button aria-label="Clear search" onClick={() => onChange('')} className="absolute right-2 grid size-6 place-items-center rounded-md text-faint hover:bg-hover hover:text-ink">

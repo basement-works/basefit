@@ -155,10 +155,16 @@ select {
   background-color: var(--line-strong);
 }
 
+/* One focus cue, never two: inputs show it with their own border, everything else with
+   a single tight outline. */
 :focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-  border-radius: 6px;
+  outline: 1.5px solid var(--accent);
+  outline-offset: 1px;
+}
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+  outline: none;
 }
 
 @keyframes rise {

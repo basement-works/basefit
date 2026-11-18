@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { ChevronRight, Lock, AppWindow, Trash2 } from 'lucide-react'
+import { ChevronRight, Lock, AppWindow } from 'lucide-react'
 import type { CategoryGroup, CleanProgress, CleanResult, ScanCategory } from '@shared/types'
 import { BigBytes, Button, Checkbox, Dialog, Meter, Tag, matches, rankColor } from './ui'
 import { bytes, count, cx } from '@/lib/format'
@@ -182,7 +182,6 @@ export function CleanBar({
   const total = categories.reduce((s, c) => s + c.bytes, 0)
   const sel = selectedBytes(categories, selection)
   const selCats = categories.filter((c) => (selection[c.id] ?? []).length)
-  const trashing = selCats.some((c) => c.safety === 'review')
   const allOn = categories.filter((c) => !c.requiresAdmin).every((c) => (selection[c.id] ?? []).length === c.items.length)
 
   return (
@@ -248,25 +247,14 @@ export function CleanBar({
       })()}
 
       <Dialog open={confirm} onClose={() => setConfirm(false)}>
-        <div className="mb-4 grid size-10 place-items-center rounded-xl bg-accent-soft text-accent">
-          <Trash2 size={18} />
-        </div>
-        <h3 className="font-display text-[18px] font-semibold">
+        <h3 className="text-[19px] font-semibold tracking-[-0.02em]">
           {verb} {bytes(sel)}?
         </h3>
-        <p className="mt-1.5 text-[13.5px] text-muted">
-          {trashing
-            ? 'Deleted permanently.'
-            : 'Deleted permanently. Apps rebuild what they need.'}{' '}
-          {deep ? 'Locked files are retried.' : 'Files in use are skipped.'}
-        </p>
+        <p className="mt-1 text-[13px] text-muted">Can’t be undone.</p>
         {running.length > 0 && (
-          <label className="mt-4 flex cursor-pointer items-start gap-3 rounded-lg border border-amber/30 bg-amber-soft px-3 py-2.5 text-[13px] text-amber">
+          <label className="mt-4 flex cursor-pointer items-center gap-3 rounded-lg bg-amber-soft px-3 py-2.5 text-[13px] text-amber">
             <Checkbox state={closeApps} onChange={setCloseApps} label="Close apps first" />
-            <span>
-              <span className="font-medium">Close {running.join(', ')} first</span>
-              <span className="block opacity-90">Open apps lock their caches. Basefit asks them to quit normally, the same as clicking ×.</span>
-            </span>
+            <span className="min-w-0 truncate">Close {running.join(', ')} first</span>
           </label>
         )}
         <ul className="mt-4 max-h-44 space-y-1 overflow-auto rounded-lg bg-panel p-3 text-[13px]">
@@ -289,7 +277,7 @@ export function CleanBar({
               onClean({ closeApps: closeApps && running.length > 0 })
             }}
           >
-            {verb} now
+            {verb}
           </Button>
         </div>
       </Dialog>

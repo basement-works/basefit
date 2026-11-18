@@ -550,7 +550,7 @@ function Field({ value, onChange, placeholder, className, label }: { value: stri
       onChange={(e) => onChange(e.target.value)}
       placeholder={placeholder}
       spellCheck={false}
-      className={cx('num h-9 rounded-lg border border-line-strong bg-panel px-3 font-mono text-[13px] text-ink outline-none placeholder:text-faint focus:border-accent focus:ring-2 focus:ring-accent-soft', className)}
+      className={cx('num h-9 rounded-lg border border-line-strong bg-panel px-3 font-mono text-[13px] text-ink outline-none placeholder:text-faint focus:border-accent', className)}
     />
   )
 }

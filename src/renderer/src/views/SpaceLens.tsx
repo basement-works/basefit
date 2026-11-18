@@ -207,7 +207,7 @@ export default function SpaceLens() {
           <>
             <h3 className="font-display text-[18px] font-semibold">Delete permanently?</h3>
             <p className="mt-1.5 text-[13.5px] text-muted">
-              <span className="font-medium text-ink">{confirm.name}</span> ({bytes(confirm.bytes)}) will be deleted permanently. It won’t go to the Recycle Bin and can’t be restored.
+              <span className="font-medium text-ink">{confirm.name}</span> · {bytes(confirm.bytes)}. Can’t be undone.
             </p>
             <p className="selectable mt-3 truncate rounded-lg bg-panel px-3 py-2 font-mono text-[11.5px] text-muted">{confirm.path}</p>
             <div className="mt-6 flex justify-end gap-2">

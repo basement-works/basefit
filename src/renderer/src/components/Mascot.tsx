@@ -3,6 +3,7 @@
  * happy with room to spare, flat when filling up, worried (with a sweat drop) when nearly full.
  * Purely decorative, small, and quiet: a gentle bob and an occasional blink.
  */
+import { useEffect, useRef, useState } from 'react'
 import { cx } from '@/lib/format'
 
 export type Mood = 'happy' | 'meh' | 'sad'
@@ -13,9 +14,45 @@ export function moodFor(usedRatio: number): Mood {
 
 const INK = '#3a2219'
 
+/** Pupils drift toward the pointer, a little more the farther it is, capped so they stay in the face. */
+function useLook(ref: React.RefObject<HTMLSpanElement | null>) {
+  const [look, setLook] = useState({ x: 0, y: 0 })
+  useEffect(() => {
+    let raf = 0
+    let last: { x: number; y: number } | null = null
+    const apply = () => {
+      raf = 0
+      const r = ref.current?.getBoundingClientRect()
+      if (!r || !last) return
+      const dx = last.x - (r.left + r.width / 2)
+      const dy = last.y - (r.top + r.height * 0.47)
+      const d = Math.hypot(dx, dy) || 1
+      const k = Math.min(1, d / 140)
+      setLook({ x: (dx / d) * k * 2.3, y: (dy / d) * k * 1.9 })
+    }
+    const move = (e: MouseEvent) => {
+      last = { x: e.clientX, y: e.clientY }
+      if (!raf) raf = requestAnimationFrame(apply)
+    }
+    const away = () => setLook({ x: 0, y: 0 })
+    window.addEventListener('mousemove', move)
+    document.documentElement.addEventListener('mouseleave', away)
+    window.addEventListener('blur', away)
+    return () => {
+      cancelAnimationFrame(raf)
+      window.removeEventListener('mousemove', move)
+      document.documentElement.removeEventListener('mouseleave', away)
+      window.removeEventListener('blur', away)
+    }
+  }, [ref])
+  return look
+}
+
 export function Mascot({ mood, size = 48, celebrate = false, className, title }: { mood: Mood; size?: number; celebrate?: boolean; className?: string; title?: string }) {
+  const ref = useRef<HTMLSpanElement>(null)
+  const look = useLook(ref)
   return (
-    <span className={cx('inline-block shrink-0', className)} title={title} role="img" aria-label={title ?? `Basefit mascot, ${mood}`}>
+    <span ref={ref} className={cx('inline-block shrink-0', className)} title={title} role="img" aria-label={title ?? `Basefit mascot, ${mood}`}>
       <svg width={size} height={size} viewBox="0 0 64 64" overflow="visible" className="block">
         <defs>
           <linearGradient id="bit-body" x1="0" y1="0" x2="0" y2="1">
@@ -36,18 +73,20 @@ export function Mascot({ mood, size = 48, celebrate = false, className, title }:
             <circle cx="19.5" cy="37" r="3.4" fill="#ffb4a0" opacity={mood === 'sad' ? 0.25 : 0.5} />
             <circle cx="44.5" cy="37" r="3.4" fill="#ffb4a0" opacity={mood === 'sad' ? 0.25 : 0.5} />
 
-            {/* Eyes */}
-            {mood === 'happy' ? (
+            {/* Eyes: closed and happy while celebrating, otherwise open and following the cursor */}
+            {celebrate ? (
               <g fill="none" stroke={INK} strokeWidth="2.4" strokeLinecap="round">
                 <path d="M21.5 31 q3 -3.6 6 0" />
                 <path d="M36.5 31 q3 -3.6 6 0" />
               </g>
             ) : (
-              <g className="bit-blink" style={{ transformOrigin: '32px 30px' }} fill={INK}>
-                <ellipse cx="24.5" cy="30" rx="2.4" ry="2.9" />
-                <ellipse cx="39.5" cy="30" rx="2.4" ry="2.9" />
-                <circle cx="25.3" cy="29" r="0.8" fill="#fff" />
-                <circle cx="40.3" cy="29" r="0.8" fill="#fff" />
+              <g className="bit-blink" style={{ transformOrigin: '32px 30px' }}>
+                <g style={{ transform: `translate(${look.x}px, ${look.y}px)`, transition: 'transform 140ms cubic-bezier(.2,.7,.2,1)' }} fill={INK}>
+                  <ellipse cx="24.5" cy="30" rx="2.4" ry={mood === 'happy' ? 3.1 : 2.9} />
+                  <ellipse cx="39.5" cy="30" rx="2.4" ry={mood === 'happy' ? 3.1 : 2.9} />
+                  <circle cx="25.3" cy="28.9" r="0.85" fill="#fff" />
+                  <circle cx="40.3" cy="28.9" r="0.85" fill="#fff" />
+                </g>
               </g>
             )}
 

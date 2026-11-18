@@ -201,7 +201,7 @@ export default function Projects() {
       <Dialog open={confirm} onClose={() => setConfirm(false)}>
         <h3 className="font-display text-[18px] font-semibold">Remove {bytes(selBytes)} of build artifacts?</h3>
         <p className="mt-1.5 text-[13.5px] text-muted">
-          {count(selected.size, 'folder')} will be deleted permanently — they skip the Recycle Bin. Your source code is not touched; reinstall dependencies to get them back.
+          {count(selected.size, 'folder')}. Source code stays. Can’t be undone.
         </p>
         <div className="mt-6 flex justify-end gap-2">
           <Button variant="ghost" onClick={() => setConfirm(false)}>
