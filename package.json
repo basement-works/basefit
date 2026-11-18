@@ -1,8 +1,8 @@
 {
   "name": "basefit",
   "productName": "Basefit",
-  "version": "0.2.0",
-  "description": "A calm storage cleaner for Windows and the devices you plug into it.",
+  "version": "0.3.0",
+  "description": "Storage, kept healthy — on this PC and your devices.",
   "main": "./out/main/index.js",
   "private": true,
   "scripts": {
@@ -10,27 +10,56 @@
     "build": "electron-vite build",
     "start": "electron-vite preview",
     "typecheck": "tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.web.json",
-    "dist": "electron-vite build && electron-builder --win"
+    "dist": "electron-vite build && electron-builder --win --publish never",
+    "release": "electron-vite build && electron-builder --win --publish always"
   },
   "build": {
     "appId": "app.basefit.desktop",
     "productName": "Basefit",
     "directories": {
-      "output": "dist"
+      "output": "dist",
+      "buildResources": "build"
     },
     "files": [
       "out/**/*",
+      "resources/**/*",
       "package.json"
     ],
     "win": {
       "target": [
         "nsis"
-      ]
+      ],
+      "icon": "build/icon.ico",
+      "executableName": "Basefit"
     },
     "nsis": {
       "oneClick": false,
-      "allowToChangeInstallationDirectory": true
-    }
+      "perMachine": false,
+      "allowElevation": true,
+      "allowToChangeInstallationDirectory": true,
+      "installerIcon": "build/icon.ico",
+      "uninstallerIcon": "build/icon.ico",
+      "installerHeaderIcon": "build/icon.ico",
+      "installerSidebar": "build/installerSidebar.bmp",
+      "uninstallerSidebar": "build/uninstallerSidebar.bmp",
+      "installerHeader": "build/installerHeader.bmp",
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Basefit",
+      "uninstallDisplayName": "Basefit",
+      "runAfterFinish": true,
+      "deleteAppDataOnUninstall": false,
+      "artifactName": "Basefit-Setup-${version}.${ext}"
+    },
+    "copyright": "Copyright © 2026 Basement Works",
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "basement-works",
+        "repo": "basefit",
+        "releaseType": "release"
+      }
+    ]
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.3.5",
@@ -46,9 +75,15 @@
     "vite": "^8.3.8"
   },
   "dependencies": {
+    "@fontsource-variable/plus-jakarta-sans": "^5.3.0",
+    "electron-updater": "^6.8.11",
     "lucide-react": "^1.73.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "zustand": "^5.1.0"
-  }
+  },
+  "author": {
+    "name": "Basement Works"
+  },
+  "homepage": "https://github.com/basement-works/basefit"
 }

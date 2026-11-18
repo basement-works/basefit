@@ -29,7 +29,7 @@ export function DeepToggle({ compact }: { compact?: boolean }) {
       )}
       <div className="flex-1">
         <p className={cx('font-medium', compact && 'text-ink-2')}>Deep clean</p>
-        {!compact && <p className="text-[13px] text-muted">Looks in system areas too and works around locked files. Takes longer; some parts need administrator rights.</p>}
+        {!compact && <p className="text-[13px] text-muted">Includes system areas. Takes longer.</p>}
       </div>
       <Switch on={on} onChange={(v) => updateSettings({ deepClean: v })} label="Deep clean" />
     </label>
@@ -64,7 +64,7 @@ export default function Clean() {
     return (
       <Page
         title="Clean up"
-        subtitle={deep ? 'Deep scan: looking through caches, leftovers and system areas. Nothing is removed until you say so.' : 'Looking through caches and leftovers. Nothing is removed until you say so.'}
+        subtitle={deep ? 'Deep scan in progress. Nothing is removed until you confirm.' : 'Scanning caches and leftovers. Nothing is removed until you confirm.'}
         actions={
           <Button variant="ghost" onClick={cancelScan}>
             Stop
@@ -95,7 +95,7 @@ export default function Clean() {
         title="Clean up"
         subtitle={
           <span className="flex items-center gap-2">
-            Review what Basefit found. Everything here can be rebuilt by the app that made it.
+            Apps rebuild everything here.
             {deep && <Tag tone="accent">Deep</Tag>}
           </span>
         }
@@ -129,7 +129,7 @@ export default function Clean() {
   return (
     <Page
       title="Clean up"
-      subtitle="Find caches, logs and leftovers that are safe to remove. You review everything before anything is deleted."
+      subtitle="Caches, logs and leftovers — reviewed before removal."
       search={{ value: q, onChange: setQ, placeholder: 'Search what gets checked' }}
     >
       <div className="max-w-[860px] space-y-3">
@@ -140,7 +140,7 @@ export default function Clean() {
           <div className="flex-1">
             <p className="font-medium">{deep ? 'Deep scan this PC' : 'Scan this PC'}</p>
             <p className="text-[13px] text-muted">
-              {deep ? 'Includes system areas; can take a few minutes.' : 'Usually takes a minute or two.'} Your documents, photos and settings are never part of a scan.
+              {deep ? 'A few minutes.' : 'About a minute.'} Personal files are never touched.
             </p>
           </div>
           <Button variant="primary" size="lg" onClick={scan}>

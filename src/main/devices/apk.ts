@@ -7,7 +7,7 @@ import path from 'node:path'
 import { promises as fsp } from 'node:fs'
 import { inflateRawSync } from 'node:zlib'
 import { execFile } from 'node:child_process'
-import { app } from 'electron'
+
 
 /* ---------- Remote byte ranges over adb ---------- */
 
@@ -294,7 +294,8 @@ const A = {
   pivotX: 0x010101b5,
   pivotY: 0x010101b6,
   fillType: 0x0101051e,
-  color: 0x010101a5
+  color: 0x010101a5,
+  inset: 0x010104b5
 }
 
 const DENSITY_ORDER = [640, 480, 0xfffe, 320, 240, 160, 0, 0xffff, 120]
@@ -322,14 +323,79 @@ interface Ctx {
   res: ResTable
 }
 
-async function colorOf(ctx: Ctx, v: XmlValue | undefined): Promise<string | null> {
-  if (!v) return null
+const attr = (n: XmlNode, id: number, name: string) => n.attrs.get(id) ?? n.attrs.get(name)
+
+/** Solid colour from a value: literal, @color reference, or a colour selector XML. */
+async function colorOf(ctx: Ctx, v: XmlValue | undefined, depth = 0): Promise<string | null> {
+  if (!v || depth > 5) return null
   if (v.type >= T_COLOR_MIN && v.type <= T_COLOR_MAX) return cssColor(v.data)
   if (v.type === T_REF) {
-    const c = ctx.res.values(v.data).find((x) => x.type >= T_COLOR_MIN && x.type <= T_COLOR_MAX)
+    const vals = ctx.res.values(v.data)
+    const c = vals.find((x) => x.type >= T_COLOR_MIN && x.type <= T_COLOR_MAX)
     if (c) return cssColor(c.data)
+    const file = vals.find((x) => x.type === T_STRING)
+    const entry = file && ctx.zip.get(ctx.res.string(file))
+    if (entry) {
+      const node = parseXml(await zipRead(ctx.f, entry))
+      if (node?.name === 'selector') {
+        // The stateless item (usually last) is the default colour.
+        const items = node.children.filter((i) => i.name === 'item')
+        const plain = items.find((i) => [...i.attrs.keys()].every((k) => typeof k !== 'string' || !k.startsWith('state_'))) ?? items[items.length - 1]
+        if (plain) return colorOf(ctx, attr(plain, A.color, 'color'), depth + 1)
+      }
+    }
   }
   return null
+}
+
+let gradientSeq = 0
+
+/** <gradient> (from a drawable resource or an inline aapt:attr) → SVG gradient def, returns the url(). */
+async function gradientOf(ctx: Ctx, g: XmlNode, defs: string[]): Promise<string | null> {
+  if (g.name !== 'gradient') return null
+  const id = `g${++gradientSeq}`
+  const num = (n: string, d: number) => floatOf(g.attrs.get(n), d)
+  const stops: string[] = []
+  const items = g.children.filter((c) => c.name === 'item')
+  if (items.length) {
+    for (const it of items) {
+      const c = await colorOf(ctx, attr(it, A.color, 'color'))
+      if (c) stops.push(`<stop offset="${floatOf(it.attrs.get('offset'), 0)}" stop-color="${c}"/>`)
+    }
+  } else {
+    const s = await colorOf(ctx, g.attrs.get('startColor'))
+    const m = await colorOf(ctx, g.attrs.get('centerColor'))
+    const e = await colorOf(ctx, g.attrs.get('endColor'))
+    if (s) stops.push(`<stop offset="0" stop-color="${s}"/>`)
+    if (m) stops.push(`<stop offset="0.5" stop-color="${m}"/>`)
+    if (e) stops.push(`<stop offset="1" stop-color="${e}"/>`)
+  }
+  if (!stops.length) return null
+  const type = g.attrs.get('type')?.data ?? 0
+  if (type === 1 || type === 2) {
+    defs.push(`<radialGradient id="${id}" gradientUnits="userSpaceOnUse" cx="${num('centerX', 0)}" cy="${num('centerY', 0)}" r="${num('gradientRadius', 1)}">${stops.join('')}</radialGradient>`)
+  } else {
+    defs.push(`<linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="${num('startX', 0)}" y1="${num('startY', 0)}" x2="${num('endX', 0)}" y2="${num('endY', 0)}">${stops.join('')}</linearGradient>`)
+  }
+  return `url(#${id})`
+}
+
+/** Fill/stroke paint: solid colour, gradient resource, or inline <aapt:attr name="android:fillColor">. */
+async function paintOf(ctx: Ctx, path: XmlNode, which: 'fillColor' | 'strokeColor', defs: string[]): Promise<string | null> {
+  const v = attr(path, which === 'fillColor' ? A.fillColor : A.strokeColor, which)
+  const solid = await colorOf(ctx, v)
+  if (solid) return solid
+  if (v?.type === T_REF) {
+    const file = ctx.res.values(v.data).find((x) => x.type === T_STRING)
+    const entry = file && ctx.zip.get(ctx.res.string(file))
+    if (entry) {
+      const node = parseXml(await zipRead(ctx.f, entry))
+      if (node) return gradientOf(ctx, node, defs)
+    }
+  }
+  const inline = path.children.find((c) => c.name === 'attr' && (c.attrs.get('name')?.raw ?? '').endsWith(which))
+  const g = inline?.children.find((c) => c.name === 'gradient')
+  return g ? gradientOf(ctx, g, defs) : null
 }
 
 /** VectorDrawable → SVG markup (paths, groups, solid fills/strokes). */
@@ -337,12 +403,13 @@ async function vectorToSvg(ctx: Ctx, node: XmlNode): Promise<{ svg: string; w: n
   if (node.name !== 'vector') return null
   const w = floatOf(node.attrs.get(A.viewportWidth), 108)
   const h = floatOf(node.attrs.get(A.viewportHeight), 108)
+  const defs: string[] = []
   const walk = async (n: XmlNode): Promise<string> => {
     if (n.name === 'path') {
       const d = n.attrs.get(A.pathData)?.raw ?? (n.attrs.get('pathData')?.raw as string | undefined)
       if (!d) return ''
-      const fill = (await colorOf(ctx, n.attrs.get(A.fillColor) ?? n.attrs.get('fillColor'))) ?? 'none'
-      const stroke = await colorOf(ctx, n.attrs.get(A.strokeColor) ?? n.attrs.get('strokeColor'))
+      const fill = (await paintOf(ctx, n, 'fillColor', defs)) ?? 'none'
+      const stroke = await paintOf(ctx, n, 'strokeColor', defs)
       const sw = floatOf(n.attrs.get(A.strokeWidth), 0)
       const fa = floatOf(n.attrs.get(A.fillAlpha), 1)
       const evenodd = n.attrs.get(A.fillType)?.data === 1
@@ -362,10 +429,44 @@ async function vectorToSvg(ctx: Ctx, node: XmlNode): Promise<{ svg: string; w: n
     }
     return inner
   }
-  return { svg: await walk(node), w, h }
+  const body = await walk(node)
+  return { svg: (defs.length ? `<defs>${defs.join('')}</defs>` : '') + body, w, h }
 }
 
-type Layer = { kind: 'color'; color: string } | { kind: 'image'; href: string } | { kind: 'svg'; svg: string; w: number; h: number }
+type Layer = ({ kind: 'color'; color: string } | { kind: 'image'; href: string } | { kind: 'svg'; svg: string; w: number; h: number }) & { inset?: number }
+
+/** android:inset as a fraction of the layer (fractions, or dp against the 108dp adaptive canvas). */
+function insetOf(v: XmlValue | undefined): number {
+  if (!v) return 0
+  const radix = [1, 1 / 128, 1 / 32768, 1 / 8388608][(v.data >> 4) & 3]
+  if (v.type === 0x06) return Math.max(0, Math.min(0.45, ((v.data | 0) >> 8) * radix))
+  if (v.type === T_DIMEN) return Math.max(0, Math.min(0.45, (((v.data | 0) >> 8) * radix) / 108))
+  return 0
+}
+
+/** Drawables written inline inside another element (<inset>, <bitmap>, <vector>, <layer-list>, <color>). */
+async function inlineLayer(ctx: Ctx, node: XmlNode): Promise<Layer | null> {
+  if (node.name === 'vector') {
+    const v = await vectorToSvg(ctx, node)
+    return v ? { kind: 'svg', ...v } : null
+  }
+  if (node.name === 'color') {
+    const c = await colorOf(ctx, node.attrs.get(A.color))
+    return c ? { kind: 'color', color: c } : null
+  }
+  if (['inset', 'bitmap', 'layer-list', 'item', 'scale', 'animated-vector', 'selector', 'animated-selector', 'rotate', 'clip', 'level-list', 'nine-patch'].includes(node.name)) {
+    const ref = node.attrs.get(A.drawable)
+    let layer: Layer | null = null
+    if (ref?.type === T_REF) layer = await drawableLayer(ctx, ref.data)
+    else if (ref && ref.type >= T_COLOR_MIN && ref.type <= T_COLOR_MAX) layer = { kind: 'color', color: cssColor(ref.data) }
+    else {
+      for (const c of node.children) if ((layer = await inlineLayer(ctx, c))) break
+    }
+    if (layer && node.name === 'inset') layer = { ...layer, inset: (layer.inset ?? 0) + insetOf(node.attrs.get(A.inset)) }
+    return layer
+  }
+  return null
+}
 
 async function drawableLayer(ctx: Ctx, resId: number): Promise<Layer | null> {
   const vals = ctx.res.values(resId)
@@ -379,37 +480,39 @@ async function drawableLayer(ctx: Ctx, resId: number): Promise<Layer | null> {
       const ib = DENSITY_ORDER.indexOf(b.v.density)
       return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib)
     })
-  const bitmap = files.find((x) => /\.(png|webp|jpg)$/i.test(x.file))
-  const xml = files.find((x) => /\.xml$/i.test(x.file))
-  if (xml) {
-    const entry = ctx.zip.get(xml.file)
-    if (entry) {
-      const node = parseXml(await zipRead(ctx.f, entry))
-      if (node?.name === 'vector') {
-        const v = await vectorToSvg(ctx, node)
-        if (v) return { kind: 'svg', ...v }
-      }
-      if (node && (node.name === 'bitmap' || node.name === 'inset' || node.name === 'layer-list')) {
-        const ref = node.attrs.get(A.drawable) ?? node.children.find((c) => c.attrs.get(A.drawable))?.attrs.get(A.drawable)
-        if (ref?.type === T_REF) return drawableLayer(ctx, ref.data)
-      }
-    }
+  // Obfuscated APKs often drop file extensions (res/raw/ngb), so decide by content, not name.
+  // XML (vector/adaptive) first: it's what modern launchers draw; bitmaps are the fallback.
+  const ordered = [...files.filter((x) => !/\.(png|webp|jpe?g)$/i.test(x.file)), ...files.filter((x) => /\.(png|webp|jpe?g)$/i.test(x.file))]
+  for (const { file } of ordered) {
+    const entry = ctx.zip.get(file)
+    if (!entry) continue
+    const data = await zipRead(ctx.f, entry)
+    const mime = sniff(data)
+    if (mime === 'axml') {
+      const node = parseXml(data)
+      const layer = node ? await inlineLayer(ctx, node) : null
+      if (layer) return layer
+    } else if (mime) return { kind: 'image', href: `data:${mime};base64,${data.toString('base64')}` }
   }
-  if (bitmap) {
-    const entry = ctx.zip.get(bitmap.file)
-    if (entry) {
-      const mime = /\.webp$/i.test(bitmap.file) ? 'image/webp' : /\.jpg$/i.test(bitmap.file) ? 'image/jpeg' : 'image/png'
-      return { kind: 'image', href: `data:${mime};base64,${(await zipRead(ctx.f, entry)).toString('base64')}` }
-    }
-  }
+  return null
+}
+
+function sniff(b: Buffer): 'axml' | 'image/png' | 'image/webp' | 'image/jpeg' | null {
+  if (b.length < 12) return null
+  if (b.readUInt16LE(0) === 0x0003) return 'axml'
+  if (b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47) return 'image/png'
+  if (b.toString('latin1', 0, 4) === 'RIFF' && b.toString('latin1', 8, 12) === 'WEBP') return 'image/webp'
+  if (b[0] === 0xff && b[1] === 0xd8) return 'image/jpeg'
   return null
 }
 
 function layerMarkup(l: Layer | null, size: number): string {
   if (!l) return ''
-  if (l.kind === 'color') return `<rect width="${size}" height="${size}" fill="${l.color}"/>`
-  if (l.kind === 'image') return `<image href="${l.href}" width="${size}" height="${size}" preserveAspectRatio="xMidYMid slice"/>`
-  return `<svg width="${size}" height="${size}" viewBox="0 0 ${l.w} ${l.h}">${l.svg}</svg>`
+  const o = (l.inset ?? 0) * size
+  const s = size - 2 * o
+  if (l.kind === 'color') return `<rect x="${o}" y="${o}" width="${s}" height="${s}" fill="${l.color}"/>`
+  if (l.kind === 'image') return `<image href="${l.href}" x="${o}" y="${o}" width="${s}" height="${s}" preserveAspectRatio="xMidYMid slice"/>`
+  return `<svg x="${o}" y="${o}" width="${s}" height="${s}" viewBox="0 0 ${l.w} ${l.h}">${l.svg}</svg>`
 }
 
 async function renderIcon(ctx: Ctx, resId: number): Promise<string | null> {
@@ -418,11 +521,13 @@ async function renderIcon(ctx: Ctx, resId: number): Promise<string | null> {
   if (adaptiveFile && ctx.zip.get(adaptiveFile)) {
     const node = parseXml(await zipRead(ctx.f, ctx.zip.get(adaptiveFile)!))
     if (node?.name === 'adaptive-icon') {
-      const ref = (tag: string) => node.children.find((c) => c.name === tag)?.attrs.get(A.drawable)
-      const bgRef = ref('background')
-      const fgRef = ref('foreground')
-      const bg = bgRef?.type === T_REF ? await drawableLayer(ctx, bgRef.data) : bgRef && bgRef.type >= T_COLOR_MIN ? ({ kind: 'color', color: cssColor(bgRef.data) } as Layer) : null
-      const fg = fgRef?.type === T_REF ? await drawableLayer(ctx, fgRef.data) : null
+      // Each layer is either a reference (android:drawable) or an inline child element.
+      const layerOf = async (tag: string): Promise<Layer | null> => {
+        const el = node.children.find((c) => c.name === tag)
+        return el ? inlineLayer(ctx, { ...el, name: 'item' }) : null
+      }
+      const bg = await layerOf('background')
+      const fg = await layerOf('foreground')
       if (bg || fg) {
         // Adaptive icons are 108dp with the visible area being the middle 72dp; crop to that, then round it.
         const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="18 18 72 72" width="96" height="96"><defs><clipPath id="m"><rect x="18" y="18" width="72" height="72" rx="17"/></clipPath></defs><g clip-path="url(#m)"><rect width="108" height="108" fill="#ffffff"/>${layerMarkup(bg, 108)}${layerMarkup(fg, 108)}</g></svg>`
@@ -456,14 +561,15 @@ export interface ApkMeta {
 }
 
 const memo = new Map<string, Promise<ApkMeta>>()
-const cacheDir = () => path.join(app.getPath('userData'), 'android-icons')
+const cacheDir = () => path.join(require('electron').app.getPath('userData'), 'android-icons')
 
 export function apkMeta(adbBin: string, serial: string, pkg: string, version: string): Promise<ApkMeta> {
   const key = `${pkg}@${version}`
   const hit = memo.get(key)
   if (hit) return hit
   const job = (async (): Promise<ApkMeta> => {
-    const file = path.join(cacheDir(), `${pkg}-${version || 'x'}.json`)
+    // The .v2 suffix invalidates icons rendered before inline layers, gradients and extensionless files were supported.
+    const file = path.join(cacheDir(), `${pkg}-${version || 'x'}.v2.json`)
     try {
       return JSON.parse(await fsp.readFile(file, 'utf8')) as ApkMeta
     } catch {}
@@ -501,4 +607,57 @@ export function apkMeta(adbBin: string, serial: string, pkg: string, version: st
   memo.set(key, job)
   job.catch(() => memo.delete(key))
   return job
+}
+
+/** Diagnostic: how an app's launcher icon is put together (used when tuning icon rendering). */
+export async function inspectIcon(adbBin: string, serial: string, pkg: string) {
+  const out = await exec(adbBin, ['-s', serial, 'shell', `p=$(pm path ${pkg} | grep base.apk | head -1 | cut -d: -f2); echo "$p"; stat -c %s "$p"`], 20_000)
+  const [apkPath, sizeStr] = out.toString('utf8').trim().split(/\r?\n/)
+  const f = new RemoteFile(adbBin, serial, apkPath.trim(), Number(sizeStr))
+  const zip = await zipEntries(f)
+  const res = new ResTable(await zipRead(f, zip.get('resources.arsc')!))
+  const root = parseXml(await zipRead(f, zip.get('AndroidManifest.xml')!))
+  const application = root?.children.find((c) => c.name === 'application')
+  const icon = application?.attrs.get(A.icon)
+  const report: unknown[] = []
+  const show = async (id: number, depth = 0): Promise<void> => {
+    const vals = res.values(id)
+    for (const v of vals) {
+      const file = v.type === T_STRING ? res.string(v) : null
+      report.push({ depth, id: id.toString(16), type: v.type, density: v.density, file, data: v.data.toString(16) })
+      if (file?.endsWith('.xml') && depth < 3 && zip.get(file)) {
+        const n = parseXml(await zipRead(f, zip.get(file)!))
+        const dump = (x: XmlNode | null, d: number): unknown => x && { name: x.name, attrs: [...x.attrs.entries()].filter(([k]) => typeof k === 'number').map(([k, a]) => [(k as number).toString(16), a.type, a.data.toString(16), a.raw]), children: d < 3 ? x.children.map((c) => dump(c, d + 1)) : x.children.length }
+        report.push({ depth, xml: dump(n, 0) })
+        for (const c of n?.children ?? []) {
+          const r = c.attrs.get(A.drawable)
+          if (r?.type === T_REF) await show(r.data, depth + 1)
+        }
+      }
+    }
+  }
+  if (icon?.type === T_REF) await show(icon.data)
+  return report
+}
+
+/** Names and icons already read from APKs (any version), keyed by package — free to look up. */
+export async function cachedApkMeta(): Promise<Map<string, ApkMeta>> {
+  const out = new Map<string, ApkMeta>()
+  let files: string[] = []
+  try {
+    files = await fsp.readdir(cacheDir())
+  } catch {
+    return out
+  }
+  await Promise.all(
+    files.map(async (f) => {
+      const m = /^(.+)-([^-]+)\.v2\.json$/.exec(f)
+      if (!m) return
+      try {
+        const meta = JSON.parse(await fsp.readFile(path.join(cacheDir(), f), 'utf8')) as ApkMeta
+        if (meta.label || meta.icon) out.set(m[1], meta)
+      } catch {}
+    })
+  )
+  return out
 }

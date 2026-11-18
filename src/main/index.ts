@@ -10,14 +10,16 @@ import { forceRemove, isAdmin, run } from './shell'
 import { snapshot, scanDrive, cleanDrive } from './devices'
 import { androidAppAction, cleanAndroid, connect, disconnect, findAdb, listAndroidApps, pair, resetAdb, scanAndroid } from './devices/adb'
 import { apkMeta } from './devices/apk'
+import { androidInfo } from './devices/info'
 import { analyzeDrive } from './storage'
 import { appDetail, appIcon, appIcons, clearAppCache, forceUninstall, isGone, leftovers, listPcApps, removeLeftovers, resetStoreApp, uninstall } from './apps'
+import { check as checkUpdate, download as downloadUpdate, initUpdater, install as installUpdate, updateState } from './updater'
 
 let win: BrowserWindow | null = null
 
 const OVERLAY = {
-  light: { color: '#f5f5f7', symbolColor: '#1d1d1f' },
-  dark: { color: '#202023', symbolColor: '#f5f5f7' }
+  light: { color: '#faf9f5', symbolColor: '#3d3d3a' },
+  dark: { color: '#262624', symbolColor: '#c8c6bd' }
 }
 
 function applyOverlay() {
@@ -35,6 +37,7 @@ function createWindow() {
     minWidth: 920,
     minHeight: 620,
     title: 'Basefit',
+    icon: path.join(app.getAppPath(), 'resources', 'icon.png'),
     show: false,
     backgroundColor: o.color,
     titleBarStyle: 'hidden',
@@ -58,6 +61,10 @@ function createWindow() {
 const send = (channel: string, payload: unknown) => win?.webContents.send(channel, payload)
 
 function registerIpc() {
+  ipcMain.handle('update:state', () => updateState())
+  ipcMain.handle('update:check', () => checkUpdate())
+  ipcMain.handle('update:download', () => downloadUpdate())
+  ipcMain.handle('update:install', () => installUpdate())
   ipcMain.handle('sys:info', async () => ({
     isAdmin: await isAdmin(),
     user: os.userInfo().username,
@@ -120,6 +127,7 @@ function registerIpc() {
   })
 
   ipcMain.handle('devices:snapshot', () => snapshot())
+  ipcMain.handle('devices:androidInfo', (_e, serial: string) => androidInfo(serial))
   ipcMain.handle('devices:scanAndroid', async (_e, serial: string) => scanAndroid(serial, (await getSettings()).deepClean))
   ipcMain.handle('devices:cleanAndroid', async (_e, serial: string, selection: Record<string, string[]>) => {
     const r = await cleanAndroid(serial, selection, (done, total, label) => send('clean:progress', { done, total, label, freed: 0 }))
@@ -172,6 +180,7 @@ app.whenReady().then(async () => {
   nativeTheme.on('updated', applyOverlay)
   registerIpc()
   createWindow()
+  initUpdater((s) => send('update:state', s))
 })
 
 app.on('window-all-closed', () => app.quit())

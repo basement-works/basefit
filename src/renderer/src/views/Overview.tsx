@@ -1,10 +1,11 @@
 import { useState } from 'react'
 import { ArrowRight, HardDrive, Usb, Network } from 'lucide-react'
 import { useApp, type View } from '@/lib/store'
-import { BigBytes, Meter, Page, Ring, Section, Tag, matches } from '@/components/ui'
-import { ago, bytes, count, cx } from '@/lib/format'
+import { BigBytes, Gauge, Meter, Page, Section, Tag, matches } from '@/components/ui'
+import { ago, bytes, count, cx, usedOf } from '@/lib/format'
 import type { Drive } from '@shared/types'
 import { health } from './Storage'
+import { Mascot, moodFor } from '@/components/Mascot'
 
 export default function Overview() {
   const { drives, info, settings, go, phase, categories, deviceCount, lastScanAt } = useApp()
@@ -13,7 +14,7 @@ export default function Overview() {
   const found = categories.reduce((s, c) => s + c.bytes, 0)
 
   const actions: { title: string; body: string; cta: string; view: View }[] = [
-    { title: 'Storage', body: 'See what’s using each drive and why, part by part.', cta: 'Analyze', view: 'storage' },
+    { title: 'Storage', body: 'What’s using each drive, and why.', cta: 'Analyze', view: 'storage' },
     {
       title: 'Clean up',
       body:
@@ -22,23 +23,26 @@ export default function Overview() {
           : phase === 'results' && found
             ? `${bytes(found)} ready to review from your scan ${ago(lastScanAt ?? 0)}.`
             : settings?.deepClean
-              ? 'Deep clean is on: caches, leftovers and system areas.'
-              : 'Find caches, logs and leftovers that are safe to remove.',
+              ? 'Caches, leftovers and system areas.'
+              : 'Caches, logs and leftovers.',
       cta: phase === 'results' ? 'Review' : 'Scan',
       view: 'clean'
     },
-    { title: 'Apps', body: 'Uninstall what you don’t use and sweep up the files apps leave behind.', cta: 'Review', view: 'apps' },
-    { title: 'Space Lens', body: 'Browse folders by size, then decide what to keep.', cta: 'Explore', view: 'lens' },
-    { title: 'Projects', body: 'Reclaim node_modules, build folders and vendor directories from old projects.', cta: 'Find', view: 'projects' },
+    { title: 'Apps', body: 'Uninstall cleanly, clear caches.', cta: 'Review', view: 'apps' },
+    { title: 'Space Lens', body: 'Folders, largest first.', cta: 'Explore', view: 'lens' },
+    { title: 'Projects', body: 'Old node_modules, vendor and build folders.', cta: 'Find', view: 'projects' },
     {
       title: 'Devices',
-      body: deviceCount ? `${count(deviceCount, 'device')} ready to clean.` : 'Clean a phone over USB or Wi-Fi, or a USB drive or SD card.',
+      body: deviceCount ? `${count(deviceCount, 'device')} connected` : 'Phones, USB drives, SD cards.',
       cta: 'Open',
       view: 'devices'
     }
   ]
   const shownActions = actions.filter((a) => matches(q, a.title, a.body))
   const shownDrives = drives.filter((d) => matches(q, d.label, d.letter, d.fileSystem))
+  // Bit reflects the fullest local drive.
+  const fullest = fixed.reduce<{ r: number; letter: string } | null>((w, d) => { const r = d.total ? (d.total - d.free) / d.total : 0; return !w || r > w.r ? { r, letter: d.letter } : w }, null)
+  const mood = { mood: moodFor(fullest?.r ?? 0), line: !fullest ? 'Hi!' : fullest.r > 0.95 ? `${fullest.letter} is almost full — a cleanup would help` : fullest.r > 0.85 ? `${fullest.letter} is getting full` : 'Plenty of room on every drive' }
 
   return (
     <Page title="Overview" subtitle={info ? `${info.host} · ${info.os}` : ' '} search={{ value: q, onChange: setQ, placeholder: 'Search' }}>
@@ -47,11 +51,12 @@ export default function Overview() {
           {fixed.map((d) => (
             <DriveGauge key={d.letter} d={d} onOpen={() => go('storage')} />
           ))}
-          <div className="flex flex-col rounded-2xl border border-line bg-raised p-6">
+          <div className="relative flex flex-col rounded-2xl border border-line bg-raised p-6">
+            <Mascot mood={mood.mood} size={44} title={mood.line} className="absolute top-4 right-4 text-ink" />
             <p className="text-[12.5px] font-semibold text-muted">Cleaned with Basefit</p>
             <BigBytes value={settings?.stats.totalFreed ?? 0} className="mt-3 block text-[40px] leading-none font-semibold" />
             <p className="mt-auto pt-5 text-[12.5px] text-muted">
-              {settings?.stats.cleans ? `${count(settings.stats.cleans, 'basefit')} · last ${ago(settings.stats.lastCleanAt ?? 0)}` : 'Nothing cleaned yet'}
+              {settings?.stats.cleans ? `${count(settings.stats.cleans, 'cleanup')} · last ${ago(settings.stats.lastCleanAt ?? 0)}` : 'Nothing cleaned yet'}
             </p>
           </div>
         </div>
@@ -85,21 +90,25 @@ export default function Overview() {
 function DriveGauge({ d, onOpen }: { d: Drive; onOpen: () => void }) {
   const used = d.total - d.free
   const h = health(used, d.total)
-  const color = h.tone === 'red' ? 'var(--red)' : h.tone === 'amber' ? 'var(--amber)' : 'var(--accent)'
+  const color = h.tone === 'red' ? 'var(--red)' : h.tone === 'amber' ? 'var(--amber)' : 'var(--ok)'
   return (
     <button onClick={onOpen} className="group flex items-center gap-5 rounded-2xl border border-line bg-raised p-5 text-left transition-shadow hover:shadow-soft">
-      <Ring size={112} thickness={11} total={d.total} segments={[{ id: 'used', value: used, color }]}>
-        <div>
-          <div className="num font-display text-[20px] leading-none font-semibold">{d.total ? Math.round((used / d.total) * 100) : 0}%</div>
-          <div className="mt-0.5 text-[11px] text-muted">used</div>
+      <Gauge value={d.total ? used / d.total : 0} color={color} size={100} thickness={6}>
+        <div className="leading-none">
+          <div className="num text-[19px] font-semibold tracking-[-0.02em]">
+            {d.total ? Math.round((used / d.total) * 100) : 0}
+            <span className="ml-px text-[12px] font-medium text-muted">%</span>
+          </div>
+          <div className="mt-1 text-[10.5px] text-faint">used</div>
         </div>
-      </Ring>
+      </Gauge>
       <div className="min-w-0">
-        <p className="truncate text-[12.5px] font-semibold text-muted">
-          {d.label} ({d.letter})
+        <p className="flex gap-1.5 text-[12.5px] font-semibold text-muted">
+          <span className="truncate">{d.label}</span>
+          <span className="shrink-0 font-normal text-faint">{d.letter}</span>
         </p>
         <BigBytes value={d.free} className="mt-1 block text-[28px] leading-none font-semibold" />
-        <p className="num mt-1 text-[12px] text-muted">free of {bytes(d.total)}</p>
+        <p className="num mt-1 text-[12px] text-muted">{usedOf(d.total - d.free, d.total)} used</p>
         <span className="mt-2 inline-block">
           <Tag tone={h.tone}>{h.label}</Tag>
         </span>
@@ -110,7 +119,7 @@ function DriveGauge({ d, onOpen }: { d: Drive; onOpen: () => void }) {
 
 function Action({ title, body, cta, onClick }: { title: string; body: string; cta: string; onClick: () => void }) {
   return (
-    <button onClick={onClick} className="group flex w-full items-center gap-4 border-t border-line px-5 py-4 text-left first:border-t-0 hover:bg-panel">
+    <button onClick={onClick} className="group flex w-full items-center gap-4 border-t border-line px-5 py-4 text-left first:border-t-0 hover:bg-hover">
       <div className="min-w-0 flex-1">
         <div className="font-medium">{title}</div>
         <div className="mt-0.5 truncate text-[13px] text-muted">{body}</div>
@@ -128,7 +137,7 @@ export function DriveRow({ d, first, onOpen }: { d: Drive; first?: boolean; onOp
   const ratio = d.total ? used / d.total : 0
   const Icon = d.kind === 'removable' || d.kind === 'usb' ? Usb : d.kind === 'network' ? Network : HardDrive
   return (
-    <button onClick={onOpen} className={cx('flex w-full items-center gap-4 px-5 py-3.5 text-left hover:bg-panel', !first && 'border-t border-line')}>
+    <button onClick={onOpen} className={cx('flex w-full items-center gap-4 px-5 py-3.5 text-left hover:bg-hover', !first && 'border-t border-line')}>
       <Icon size={17} className="shrink-0 text-muted" strokeWidth={1.7} />
       <div className="w-44 min-w-0">
         <div className="truncate font-medium">
@@ -138,7 +147,7 @@ export function DriveRow({ d, first, onOpen }: { d: Drive; first?: boolean; onOp
       </div>
       <Meter value={ratio} className="flex-1" tone={ratio > 0.95 ? 'red' : ratio > 0.85 ? 'amber' : 'accent'} />
       <span className="num w-40 shrink-0 text-right text-[12.5px] text-muted">
-        {bytes(d.free)} free of {bytes(d.total)}
+        {usedOf(d.total - d.free, d.total)}
       </span>
     </button>
   )

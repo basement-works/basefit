@@ -4,8 +4,9 @@ import type { StorageReport, StorageSegment } from '@shared/types'
 import { useApp } from '@/lib/store'
 import { api } from '@/lib/api'
 import { BigBytes, Button, Dot, Page, Ring, Tag, matches, rankColor } from '@/components/ui'
-import { bytes, cx } from '@/lib/format'
+import { bytes, cx, usedOf } from '@/lib/format'
 import { load, save } from '@/lib/cache'
+import { compact } from '@/lib/segments'
 
 
 export function segmentColors(segments: StorageSegment[]): Map<string, string> {
@@ -13,7 +14,7 @@ export function segmentColors(segments: StorageSegment[]): Map<string, string> {
   const m = new Map<string, string>()
   let i = 0
   for (const s of [...segments].sort((a, b) => b.bytes - a.bytes)) {
-    if (s.id === 'other' || s.id === 'dir:*') m.set(s.id, 'var(--k-other)')
+    if (s.id === 'other' || s.id === 'dir:*') m.set(s.id, 'var(--rest)')
     else m.set(s.id, rankColor(i++))
   }
   return m
@@ -21,9 +22,9 @@ export function segmentColors(segments: StorageSegment[]): Map<string, string> {
 
 export function health(used: number, total: number) {
   const r = total ? used / total : 0
-  if (r > 0.95) return { tone: 'red' as const, label: 'Critically full', note: 'Windows needs room to update, page memory and save files. Free up space soon.' }
-  if (r > 0.85) return { tone: 'amber' as const, label: 'Getting full', note: 'Keeping 15% free helps updates and keeps the drive fast.' }
-  return { tone: 'accent' as const, label: 'Healthy', note: 'Plenty of room for updates and new files.' }
+  if (r > 0.95) return { tone: 'red' as const, label: 'Critically full', note: 'Free up space soon.' }
+  if (r > 0.85) return { tone: 'amber' as const, label: 'Getting full', note: 'Best kept under 85%.' }
+  return { tone: 'ok' as const, label: 'Healthy', note: 'Plenty of room.' }
 }
 
 export default function Storage() {
@@ -88,11 +89,18 @@ export default function Storage() {
   const h = health(used, total)
   const hovered = segs.find((s) => s.id === hover)
   const measuring = !report || !report.done
+  // Ring and bar show the biggest parts; the long tail becomes one calm segment.
+  const shape = useMemo(() => {
+    const c = compact(segs, total)
+    const parts = c.keep.map((s) => ({ id: s.id, value: s.bytes, color: colors.get(s.id)!, label: `${s.label} · ${bytes(s.bytes)}` }))
+    if (c.rest > 0) parts.push({ id: '__rest', value: c.rest, color: 'var(--rest)', label: `${c.restCount} smaller areas · ${bytes(c.rest)}` })
+    return parts
+  }, [segs, total, colors])
 
   return (
     <Page
       title="Storage"
-      subtitle="What’s using each drive, and why — with a way to act on each part."
+      subtitle="What’s using each drive, and why."
       search={{ value: q, onChange: setQ, placeholder: 'Search categories' }}
       actions={
         <Button variant="ghost" onClick={refresh} disabled={!!measuring}>
@@ -116,8 +124,8 @@ export default function Storage() {
                   <span className="block text-[13px] font-medium">
                     {d.label} <span className="font-normal text-muted">{d.letter}</span>
                   </span>
-                  <span className="mt-1 block h-1 w-28 overflow-hidden rounded-full bg-sunken">
-                    <span className={cx('block h-full rounded-full', r > 0.95 ? 'bg-red' : r > 0.85 ? 'bg-amber' : 'bg-accent')} style={{ width: `${r * 100}%` }} />
+                  <span className="mt-1 block h-1 w-28 overflow-hidden rounded-full bg-track">
+                    <span className={cx('block h-full rounded-full', r > 0.95 ? 'bg-red' : r > 0.85 ? 'bg-amber' : 'bg-ok')} style={{ width: `${r * 100}%` }} />
                   </span>
                 </span>
               </button>
@@ -128,11 +136,11 @@ export default function Storage() {
         <div className="grid grid-cols-[auto_1fr] items-center gap-10 rounded-2xl border border-line bg-raised p-8">
           <Ring
             size={248}
-            thickness={22}
+            thickness={14}
             total={total}
             active={hover}
             onHover={setHover}
-            segments={segs.map((s) => ({ id: s.id, value: s.bytes, color: colors.get(s.id)!, label: `${s.label} · ${bytes(s.bytes)}` }))}
+            segments={shape}
           >
             {hovered ? (
               <div className="px-8">
@@ -152,33 +160,34 @@ export default function Storage() {
           <div className="min-w-0">
             <Tag tone={h.tone}>{h.label}</Tag>
             <p className="mt-3 font-display text-[22px] leading-snug font-semibold">
-              {bytes(used)} used <span className="text-muted">of {bytes(total)}</span>
+              {usedOf(used, total)} <span className="text-muted">used</span>
             </p>
             <p className="mt-1 max-w-[46ch] text-[13.5px] text-muted">{h.note}</p>
 
             {/* Stacked bar mirrors the ring so proportions read at a glance */}
-            <div className="grow mt-6 flex h-3.5 gap-[2px] overflow-hidden rounded-full bg-sunken">
-              {segs.map((s) => (
+            <div className="grow mt-6 flex h-3.5 gap-[2px] overflow-hidden rounded-full bg-track">
+              {shape.map((s) => (
                 <div
                   key={s.id}
+                  title={s.label}
                   onMouseEnter={() => setHover(s.id)}
                   onMouseLeave={() => setHover(null)}
-                  className="h-full transition-[width,opacity,background] duration-700"
-                  style={{ width: `${total ? (s.bytes / total) * 100 : 0}%`, background: colors.get(s.id), opacity: hover && hover !== s.id ? 0.35 : 1 }}
+                  className="h-full first:rounded-l-full transition-[width,opacity,background] duration-700"
+                  style={{ width: `${total ? (s.value / total) * 100 : 0}%`, background: s.color, opacity: hover && hover !== s.id ? 0.35 : 1 }}
                 />
               ))}
             </div>
             <div className="mt-2 flex justify-between text-[12px] text-muted">
-              <span className="flex items-center gap-2">{measuring ? (<><Dot /> Measuring {segs.filter((s) => s.pending).length} areas…</>) : `${segs.length} areas measured`}</span>
+              <span className="flex items-center gap-2">{measuring ? (<><Dot /> Measuring {segs.filter((s) => s.pending).length} areas…</>) : `${segs.length} areas`}</span>
               <span className="num">{bytes(free)} free</span>
             </div>
 
             <div className="mt-6 flex gap-2">
               <Button variant="primary" onClick={() => go('clean')}>
-                Find junk to clean
+                Clean up
               </Button>
               <Button variant="ghost" onClick={() => current && go('lens', current + '\\')}>
-                Explore in Space Lens
+                Explore
               </Button>
             </div>
           </div>
@@ -193,30 +202,39 @@ export default function Storage() {
                 key={s.id}
                 onMouseEnter={() => setHover(s.id)}
                 onMouseLeave={() => setHover(null)}
-                className={cx('group grid grid-cols-[14px_1fr_170px_86px_auto] items-center gap-4 px-5 py-3.5 transition-colors', i > 0 && 'border-t border-line', hover === s.id && 'bg-panel')}
+                className={cx(
+                  'group grid grid-cols-[10px_minmax(0,1fr)_minmax(120px,180px)_76px_88px] items-center gap-x-5 px-5 py-3 transition-colors',
+                  i > 0 && 'border-t border-line',
+                  hover === s.id && 'bg-hover'
+                )}
               >
-                <span className="size-3 rounded-[4px]" style={{ background: colors.get(s.id) }} />
+                <span className="size-2.5 rounded-full" style={{ background: colors.get(s.id) }} />
                 <div className="min-w-0">
-                  <div className="flex items-center gap-2 font-medium">
-                    <span className="truncate">{s.label}</span>
+                  <div className="flex items-center gap-2">
+                    <span className="truncate text-[13.5px] font-medium text-ink">{s.label}</span>
                     {s.pending && <Dot />}
                   </div>
-                  {s.why && <p className="mt-0.5 line-clamp-2 text-[12.5px] text-muted">{s.why}</p>}
+                  {s.why && (
+                    <p className="mt-px truncate text-[12px] text-muted" title={s.why}>
+                      {s.why}
+                    </p>
+                  )}
                 </div>
-                <div>
-                  <div className="h-1.5 overflow-hidden rounded-full bg-sunken">
-                    <div className="grow h-full rounded-full transition-[width,background] duration-700" style={{ width: `${pct * 100}%`, background: colors.get(s.id) }} />
+                <div className="flex items-center gap-2.5">
+                  <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-track">
+                    <div className="grow h-full rounded-full transition-[width,background] duration-700" style={{ width: `${Math.max(pct * 100, 1)}%`, background: colors.get(s.id) }} />
                   </div>
-                  <div className="num mt-1 text-[11.5px] text-faint">{(pct * 100).toFixed(1)}% of used</div>
+                  <span className="num w-10 shrink-0 text-right text-[11.5px] text-muted">{pct >= 0.1 ? (pct * 100).toFixed(0) : (pct * 100).toFixed(1)}%</span>
                 </div>
-                <span className={cx('num text-right text-[13.5px]', s.pending ? 'text-faint' : 'text-ink-2')}>{bytes(s.bytes)}</span>
-                <span className="w-[136px] text-right">
+                <span className={cx('num text-right text-[13.5px] font-medium', s.pending ? 'text-muted' : 'text-ink')}>{bytes(s.bytes)}</span>
+                <span className="flex justify-end">
                   {s.action && (
                     <button
                       onClick={() => go(s.action!.view, s.action!.path ?? (s.action!.view === 'lens' ? s.paths[0] : undefined))}
-                      className="inline-flex items-center gap-1 text-[12.5px] font-medium text-accent opacity-70 transition-opacity group-hover:opacity-100"
+                      className="inline-flex h-7 items-center gap-1 rounded-md px-2 text-[12.5px] font-medium whitespace-nowrap text-accent opacity-75 transition-[opacity,background] group-hover:opacity-100 hover:bg-accent-soft"
                     >
-                      {s.action.label} <ArrowRight size={13} />
+                      {s.action.label}
+                      <ArrowRight size={12} />
                     </button>
                   )}
                 </span>

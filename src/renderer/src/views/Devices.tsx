@@ -7,6 +7,7 @@ import { Button, Dot, Empty, Indeterminate, Meter, Page, matches } from '@/compo
 import { CleanBar, Cleaning, Done, ResultsList, defaultSelection, type Selection } from '@/components/Results'
 import { bytes, cx } from '@/lib/format'
 import { DeepToggle } from './Clean'
+import PhoneDetails from '@/components/PhoneDetails'
 
 type Sel =
   | { kind: 'android'; id: string }
@@ -62,7 +63,7 @@ export default function Devices() {
   const nothing = snap && !snap.android.length && !snap.removable.length && !snap.portable.length
 
   return (
-    <Page search={{ value: q, onChange: setQ, placeholder: 'Search devices' }} title="Devices" subtitle="Clean an Android phone over USB or Wi-Fi, or clean up a USB drive or memory card. Plugged-in devices appear here on their own.">
+    <Page search={{ value: q, onChange: setQ, placeholder: 'Search devices' }} title="Devices" subtitle="Phones, USB drives and memory cards.">
       <div className="grid max-w-[1040px] grid-cols-[260px_1fr] gap-6">
         <div className="space-y-6">
           <ListGroup label="Connected">
@@ -113,7 +114,7 @@ export default function Devices() {
 
           <button
             onClick={() => setSel({ kind: 'wireless' })}
-            className={cx('flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-[13px] font-medium text-accent hover:bg-sunken/70', isSel('wireless') && 'bg-raised shadow-[0_0_0_1px_var(--line)]')}
+            className={cx('flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-[13px] font-medium text-accent hover:bg-hover', isSel('wireless') && 'bg-active')}
           >
             <Plus size={15} /> Connect a phone over Wi-Fi
           </button>
@@ -152,9 +153,9 @@ function Row({ icon, title, meta, active, onClick, tone }: { icon: ReactNode; ti
   return (
     <button
       onClick={onClick}
-      className={cx('flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left transition-colors', active ? 'bg-raised shadow-[0_0_0_1px_var(--line)]' : 'hover:bg-sunken/70')}
+      className={cx('flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left transition-colors', active ? 'bg-active' : 'hover:bg-hover')}
     >
-      <span className={cx('shrink-0', active ? 'text-accent' : 'text-muted')}>{icon}</span>
+      <span className={cx('grid size-4 shrink-0 place-items-center', active ? 'text-accent' : 'text-muted')}>{icon}</span>
       <span className="min-w-0 flex-1">
         <span className="block truncate text-[13.5px] font-medium">{title}</span>
         {meta && <span className={cx('block truncate text-[12px]', tone === 'amber' ? 'text-amber' : 'text-muted')}>{meta}</span>}
@@ -195,7 +196,7 @@ function useDeviceFlow(busy: React.MutableRefObject<boolean>, scanFn: () => Prom
       busy.current = false
     }
   }
-  return { phase, setPhase, cats, selection, setSelection, progress, result, scan, clean }
+  return { phase, setPhase, cats, setCats, selection, setSelection, progress, result, scan, clean }
 }
 
 function FlowBody({ flow, empty, groupLabels, note }: { flow: ReturnType<typeof useDeviceFlow>; empty: string; groupLabels?: Record<string, string>; note?: string }) {
@@ -253,11 +254,32 @@ function DeviceHeader({ icon, title, meta, used, total, children }: { icon: Reac
 
 function AndroidPane({ device, busy }: { device: AndroidDevice; busy: React.MutableRefObject<boolean> }) {
   const deep = !!useApp((s) => s.settings?.deepClean)
+  const [phoneName, setPhoneName] = useState<string | null>(null)
   const flow = useDeviceFlow(
     busy,
     () => api.devices.scanAndroid(device.serial),
     (s) => api.devices.cleanAndroid(device.serial, s)
   )
+  // App rows arrive with names/icons only for apps already read; fill the rest in quietly.
+  useEffect(() => {
+    if (flow.phase !== 'results') return
+    let alive = true
+    const todo = flow.cats.filter((c) => c.id === 'app-cache' || c.id === 'ext-cache').flatMap((c) => c.items.filter((i) => !i.icon && i.detail && /^[\w.]+$/.test(i.detail)).map((i) => ({ cat: c.id, id: i.id, pkg: i.detail! })))
+    let k = 0
+    const worker = async () => {
+      while (alive && k < todo.length) {
+        const t = todo[k++]
+        const meta = await api.apps.androidMeta(device.serial, t.pkg, '').catch(() => null)
+        if (!alive || !meta || (!meta.icon && !meta.label)) continue
+        flow.setCats((prev) => prev.map((c) => (c.id !== t.cat ? c : { ...c, items: c.items.map((i) => (i.id === t.id ? { ...i, icon: meta.icon ?? i.icon, label: meta.label ?? i.label } : i)) })))
+      }
+    }
+    Promise.all([worker(), worker(), worker()])
+    return () => {
+      alive = false
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [flow.phase])
   if (!device) return null
 
   if (device.state === 'unauthorized')
@@ -277,7 +299,7 @@ function AndroidPane({ device, busy }: { device: AndroidDevice; busy: React.Muta
     <div className="space-y-5">
       <DeviceHeader
         icon={device.wireless ? <Wifi size={19} /> : <Smartphone size={19} />}
-        title={`${device.manufacturer} ${device.model}`.trim()}
+        title={phoneName ?? `${device.manufacturer} ${device.model}`.trim()}
         meta={
           <>
             <span>Android {device.android}</span>
@@ -303,6 +325,7 @@ function AndroidPane({ device, busy }: { device: AndroidDevice; busy: React.Muta
           </Button>
         )}
       </DeviceHeader>
+      <PhoneDetails serial={device.serial} wireless={device.wireless} onInfo={(i) => setPhoneName(i.name)} />
       {flow.phase === 'idle' && <DeepToggle compact />}
       {flow.phase === 'idle' && (
         <ul className="divide-y divide-line border-y border-line text-[13.5px]">

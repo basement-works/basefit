@@ -38,6 +38,7 @@ const DEFAULTS: Settings = {
   projectRoots: [],
   adbPath: '',
   deepClean: false,
+  onboarded: false,
   stats: { totalFreed: 0, cleans: 0, lastCleanAt: null }
 }
 

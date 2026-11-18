@@ -71,7 +71,7 @@ export default function Projects() {
       {roots.map((r) => (
         <span key={r} className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-line bg-raised pr-1 pl-3 font-mono text-[12px] text-ink-2">
           {r}
-          <button aria-label={`Remove ${r}`} className="grid size-6 place-items-center rounded-md text-faint hover:bg-sunken hover:text-ink" onClick={() => updateSettings({ projectRoots: roots.filter((x) => x !== r) })}>
+          <button aria-label={`Remove ${r}`} className="grid size-6 place-items-center rounded-md text-faint hover:bg-hover hover:text-ink" onClick={() => updateSettings({ projectRoots: roots.filter((x) => x !== r) })}>
             <X size={13} />
           </button>
         </span>
@@ -96,7 +96,7 @@ export default function Projects() {
     <Page
       title="Projects"
       search={phase === 'results' ? { value: q, onChange: setQ, placeholder: 'Search projects' } : undefined}
-      subtitle="Dependency and build folders can be recreated with one install command. Projects you touched in the last week stay unchecked."
+      subtitle="Dependencies and builds you can reinstall."
       actions={
         phase === 'results' ? (
           <Button variant="ghost" onClick={scan}>

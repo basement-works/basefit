@@ -11,6 +11,8 @@ import type {
   ScanProgress,
   Settings,
   SystemInfo,
+  AndroidInfo,
+  UpdateState,
   StorageReport,
   InstalledApp,
   AppDetail,
@@ -28,6 +30,13 @@ const on =
   }
 
 const api = {
+  update: {
+    state: (): Promise<UpdateState> => ipcRenderer.invoke('update:state'),
+    check: (): Promise<UpdateState> => ipcRenderer.invoke('update:check'),
+    download: (): Promise<UpdateState> => ipcRenderer.invoke('update:download'),
+    install: () => ipcRenderer.invoke('update:install'),
+    onState: on<UpdateState>('update:state')
+  },
   sys: {
     info: (): Promise<SystemInfo> => ipcRenderer.invoke('sys:info'),
     drives: (): Promise<Drive[]> => ipcRenderer.invoke('sys:drives'),
@@ -61,6 +70,7 @@ const api = {
   },
   devices: {
     snapshot: (): Promise<DeviceSnapshot> => ipcRenderer.invoke('devices:snapshot'),
+    androidInfo: (serial: string): Promise<AndroidInfo | null> => ipcRenderer.invoke('devices:androidInfo', serial),
     scanAndroid: (serial: string): Promise<ScanCategory[]> => ipcRenderer.invoke('devices:scanAndroid', serial),
     cleanAndroid: (serial: string, sel: Record<string, string[]>): Promise<CleanResult> => ipcRenderer.invoke('devices:cleanAndroid', serial, sel),
     scanDrive: (letter: string): Promise<ScanCategory[]> => ipcRenderer.invoke('devices:scanDrive', letter),

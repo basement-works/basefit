@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import type { CleanProgress, CleanResult, Drive, ScanCategory, Settings, SystemInfo } from '@shared/types'
+import type { CleanProgress, CleanResult, Drive, ScanCategory, Settings, SystemInfo, UpdateState } from '@shared/types'
 import { api } from './api'
 import { defaultSelection, type Selection } from '@/components/Results'
 
@@ -17,6 +17,9 @@ interface AppState {
   refreshDrives: () => Promise<void>
   updateSettings: (p: Partial<Settings>) => Promise<void>
   setDeviceCount: (n: number) => void
+  tour: boolean
+  update: UpdateState | null
+  setTour: (v: boolean) => void
 
   // PC clean flow lives in the store so it survives switching tabs.
   phase: 'idle' | 'scanning' | 'results' | 'cleaning' | 'done'
@@ -42,8 +45,14 @@ export const useApp = create<AppState>((set, get) => ({
   drives: [],
   deviceCount: 0,
   async load() {
-    const [info, settings, drives] = await Promise.all([api.sys.info(), api.settings.get(), api.sys.drives()])
-    set({ info, settings, drives })
+    api.update.onState((update) => set({ update }))
+    api.update.state().then((update) => set({ update }))
+    // Each piece renders as soon as it arrives; drives (PowerShell) are the slowest.
+    await Promise.all([
+      api.settings.get().then((settings) => set({ settings })),
+      api.sys.info().then((info) => set({ info })),
+      api.sys.drives().then((drives) => set({ drives }))
+    ])
   },
   async refreshDrives() {
     set({ drives: await api.sys.drives() })
@@ -52,6 +61,9 @@ export const useApp = create<AppState>((set, get) => ({
     set({ settings: await api.settings.set(p) })
   },
   setDeviceCount: (deviceCount) => set({ deviceCount }),
+  tour: false,
+  update: null,
+  setTour: (tour) => set({ tour }),
 
   phase: 'idle',
   scanning: [],

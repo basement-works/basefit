@@ -18,10 +18,10 @@ export function Button({
         'inline-flex items-center justify-center gap-2 rounded-lg font-medium whitespace-nowrap transition-[background,color,border,box-shadow,transform] duration-150 active:translate-y-px disabled:pointer-events-none disabled:opacity-45',
         size === 'sm' && 'h-8 px-3 text-[13px]',
         size === 'md' && 'h-9 px-4 text-[13.5px]',
-        size === 'lg' && 'h-11 px-6 text-[14.5px]',
-        variant === 'primary' && 'bg-accent text-accent-ink hover:bg-accent-hover shadow-[inset_0_1px_0_rgb(255_255_255/0.12)]',
-        variant === 'secondary' && 'border border-line-strong bg-raised text-ink hover:bg-sunken/60',
-        variant === 'ghost' && 'text-ink-2 hover:bg-sunken hover:text-ink',
+        size === 'lg' && 'h-10 px-5 text-[14px]',
+        variant === 'primary' && 'bg-accent text-accent-ink hover:bg-accent-hover shadow-[inset_0_1px_0_rgb(255_255_255/0.14),0_1px_2px_rgb(0_0_0/0.12)]',
+        variant === 'secondary' && 'border border-line bg-raised text-ink shadow-[0_1px_2px_rgb(0_0_0/0.04)] hover:border-line-strong hover:bg-hover',
+        variant === 'ghost' && 'text-ink-2 hover:bg-hover hover:text-ink',
         variant === 'danger' && 'bg-red text-white hover:opacity-90',
         className
       )}
@@ -56,7 +56,7 @@ export function Checkbox({ state, onChange, label }: { state: boolean | 'mixed';
 export function Meter({ value, className, tone = 'accent' }: { value: number; className?: string; tone?: 'accent' | 'amber' | 'red' | 'ink' }) {
   const pct = Math.max(0, Math.min(1, value)) * 100
   return (
-    <div className={cx('h-1.5 overflow-hidden rounded-full bg-sunken', className)}>
+    <div className={cx('h-1.5 overflow-hidden rounded-full bg-track', className)}>
       <div
         className={cx(
           'h-full rounded-full transition-[width] duration-500 ease-out',
@@ -73,17 +73,17 @@ export function Meter({ value, className, tone = 'accent' }: { value: number; cl
 
 export function Indeterminate({ className }: { className?: string }) {
   return (
-    <div className={cx('relative h-1 overflow-hidden rounded-full bg-sunken', className)}>
+    <div className={cx('relative h-1 overflow-hidden rounded-full bg-track', className)}>
       <div className="indeterminate absolute inset-y-0 w-2/5 rounded-full bg-accent" />
     </div>
   )
 }
 
 export function Dot({ className }: { className?: string }) {
-  return <span className={cx('breathe inline-block size-1.5 rounded-full bg-accent', className)} />
+  return <span aria-hidden className={cx('breathe inline-block size-1.5 shrink-0 self-center rounded-full bg-accent align-middle', className)} />
 }
 
-export function Tag({ children, tone = 'neutral', title }: { children: ReactNode; tone?: 'neutral' | 'amber' | 'accent' | 'red'; title?: string }) {
+export function Tag({ children, tone = 'neutral', title }: { children: ReactNode; tone?: 'neutral' | 'amber' | 'accent' | 'red' | 'ok'; title?: string }) {
   return (
     <span
       title={title}
@@ -92,6 +92,7 @@ export function Tag({ children, tone = 'neutral', title }: { children: ReactNode
         tone === 'neutral' && 'bg-sunken text-muted',
         tone === 'amber' && 'bg-amber-soft text-amber',
         tone === 'accent' && 'bg-accent-soft text-accent',
+        tone === 'ok' && 'bg-ok-soft text-ok',
         tone === 'red' && 'bg-red-soft text-red'
       )}
     >
@@ -166,7 +167,7 @@ export function SearchField({ value, onChange, placeholder = 'Search' }: SearchP
         className="h-full w-full rounded-lg border border-line bg-raised pr-14 pl-9 text-[13px] text-ink outline-none placeholder:text-faint focus:border-accent focus:ring-2 focus:ring-accent-soft"
       />
       {value ? (
-        <button aria-label="Clear search" onClick={() => onChange('')} className="absolute right-2 grid size-6 place-items-center rounded-md text-faint hover:bg-sunken hover:text-ink">
+        <button aria-label="Clear search" onClick={() => onChange('')} className="absolute right-2 grid size-6 place-items-center rounded-md text-faint hover:bg-hover hover:text-ink">
           <X size={13} />
         </button>
       ) : (
@@ -236,7 +237,7 @@ export function Ring({
   return (
     <div className="relative shrink-0" style={{ width: size, height: size }}>
       <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="-rotate-90">
-        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--sunken)" strokeWidth={thickness} />
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--track)" strokeWidth={thickness} />
         {total > 0 &&
           segments.map((s) => {
             const len = ready ? Math.max(0, (s.value / total) * c - gap) : 0
@@ -284,8 +285,8 @@ export function Page({
     <div className="flex h-full flex-col">
       <header className="drag flex min-h-[92px] items-end justify-between gap-6 px-10 pt-11 pb-5">
         <div className="min-w-0">
-          <h1 className="font-display text-[26px] leading-tight font-semibold tracking-[-0.015em]">{title}</h1>
-          {subtitle && <div className="mt-1 max-w-[62ch] text-[13.5px] text-muted">{subtitle}</div>}
+          <h1 className="font-display text-[27px] leading-[1.2] font-semibold tracking-[-0.025em]">{title}</h1>
+          {subtitle && <div className="mt-1 max-w-[72ch] truncate text-[13.5px] text-muted">{subtitle}</div>}
         </div>
         {(actions || search) && (
           <div className="no-drag flex shrink-0 items-center gap-2">
@@ -339,4 +340,38 @@ export function Section({ label, aside, children, className }: { label: string; 
 }
 
 /** Ranked colour: index 0 (the biggest) is red, then orange, amber, lime, green, teal, blue… */
-export const rankColor = (i: number) => (i >= 0 && i < 10 ? `var(--r${i})` : 'var(--k-other)')
+export const rankColor = (i: number) => (i >= 0 && i < 10 ? `var(--r${i})` : 'var(--rest)')
+
+/**
+ * Single-value gauge: thin stroke, rounded ends, quiet track. Sweeps in on mount and
+ * eases between values, so it reads as an instrument rather than a pie slice.
+ */
+export function Gauge({ value, color, size = 104, thickness = 7, children }: { value: number; color: string; size?: number; thickness?: number; children?: ReactNode }) {
+  const [shown, setShown] = useState(0)
+  useEffect(() => {
+    const id = requestAnimationFrame(() => requestAnimationFrame(() => setShown(Math.max(0, Math.min(1, value)))))
+    return () => cancelAnimationFrame(id)
+  }, [value])
+  const r = (size - thickness) / 2
+  const c = 2 * Math.PI * r
+  const len = Math.max(0.0001, shown * c)
+  return (
+    <div className="relative shrink-0" style={{ width: size, height: size }}>
+      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="-rotate-90">
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="color-mix(in oklab, var(--ink) 9%, transparent)" strokeWidth={thickness} />
+        <circle
+          cx={size / 2}
+          cy={size / 2}
+          r={r}
+          fill="none"
+          stroke={color}
+          strokeWidth={thickness}
+          strokeLinecap="round"
+          strokeDasharray={`${len} ${c}`}
+          style={{ transition: 'stroke-dasharray 1100ms cubic-bezier(.2,.75,.2,1), stroke 400ms' }}
+        />
+      </svg>
+      <div className="absolute inset-0 grid place-items-center text-center">{children}</div>
+    </div>
+  )
+}

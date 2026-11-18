@@ -9,18 +9,18 @@ const cache = new Map<string, StorageReport>()
 let running: { drive: string; abort: AbortController } | null = null
 
 const WHY: Record<string, { label: string; kind: StorageKind; why: string; action?: StorageSegment['action'] }> = {
-  windows: { label: 'Windows', kind: 'system', why: 'The operating system, drivers, and the component store Windows keeps so updates can be rolled back.', action: { view: 'clean', label: 'Clean update leftovers' } },
-  apps: { label: 'Installed apps', kind: 'apps', why: 'Programs installed for everyone on this PC. Uninstalling apps you no longer use is the biggest lever here.', action: { view: 'apps', label: 'Review apps' } },
-  programdata: { label: 'Shared app data', kind: 'appdata', why: 'Data apps keep for all users: game launchers, antivirus definitions, package caches.', action: { view: 'lens', label: 'Explore' } },
-  appdata: { label: 'App data & caches', kind: 'appdata', why: 'Settings, caches and local databases from your apps. Browsers, chat apps and dev tools grow this the most.', action: { view: 'clean', label: 'Clean caches' } },
-  documents: { label: 'Documents & desktop', kind: 'documents', why: 'Your own files. Basefit never removes these automatically.', action: { view: 'lens', label: 'Explore' } },
-  media: { label: 'Photos, videos & music', kind: 'media', why: 'Media libraries are usually the largest personal files. Consider moving old ones to an external drive.', action: { view: 'lens', label: 'Explore' } },
-  downloads: { label: 'Downloads', kind: 'downloads', why: 'Installers and archives tend to pile up here after they have done their job.', action: { view: 'lens', label: 'Explore' } },
-  developer: { label: 'Developer tools', kind: 'developer', why: 'SDKs, package caches and toolchains (.gradle, .cargo, .npm, Android SDK) — often several gigabytes each.', action: { view: 'projects', label: 'Find project junk' } },
+  windows: { label: 'Windows', kind: 'system', why: 'System files, drivers and update backups.', action: { view: 'clean', label: 'Clean up' } },
+  apps: { label: 'Installed apps', kind: 'apps', why: 'Programs installed for everyone on this PC.', action: { view: 'apps', label: 'Review' } },
+  programdata: { label: 'Shared app data', kind: 'appdata', why: 'Launchers, antivirus definitions and package caches.', action: { view: 'lens', label: 'Explore' } },
+  appdata: { label: 'App data & caches', kind: 'appdata', why: 'Browser, chat and dev-tool caches and settings.', action: { view: 'clean', label: 'Clean' } },
+  documents: { label: 'Documents & desktop', kind: 'documents', why: 'Your own files — never removed automatically.', action: { view: 'lens', label: 'Explore' } },
+  media: { label: 'Photos, videos & music', kind: 'media', why: 'Media libraries; old ones can move to an external drive.', action: { view: 'lens', label: 'Explore' } },
+  downloads: { label: 'Downloads', kind: 'downloads', why: 'Installers and archives that already did their job.', action: { view: 'lens', label: 'Explore' } },
+  developer: { label: 'Developer tools', kind: 'developer', why: 'SDKs, toolchains and package caches.', action: { view: 'projects', label: 'Find junk' } },
   personal: { label: 'Other personal files', kind: 'documents', why: 'Everything else in your user folder.', action: { view: 'lens', label: 'Explore' } },
-  swap: { label: 'Page & hibernation files', kind: 'swap', why: 'Virtual memory and the hibernation image. Windows manages their size; turning off hibernation frees the latter.' },
-  bin: { label: 'Recycle Bin', kind: 'bin', why: 'Files you deleted but haven’t emptied yet.', action: { view: 'clean', label: 'Empty' } },
-  other: { label: 'System-protected & other', kind: 'other', why: 'Restore points, other accounts, and files Windows doesn’t let apps read.' }
+  swap: { label: 'Page & hibernation files', kind: 'swap', why: 'Virtual memory and the hibernation image, managed by Windows.' },
+  bin: { label: 'Recycle Bin', kind: 'bin', why: 'Deleted files that still take up space.', action: { view: 'clean', label: 'Empty' } },
+  other: { label: 'System-protected & other', kind: 'other', why: 'Restore points, other accounts and protected files.' }
 }
 
 const DEV_DIRS = /^(\.gradle|\.m2|\.cargo|\.rustup|\.npm|\.bun|\.nuget|\.android|\.cache|\.vscode|\.cursor|\.docker|\.conda|anaconda3|miniconda3|go|scoop|\.pyenv|\.nvm|\.deno|\.dotnet|\.composer|\.local)$/i
@@ -161,8 +161,8 @@ export async function analyzeDrive(letter: string, emit: (r: StorageReport) => v
           }
         }
       } else if (n === '$recycle.bin' || n === 'system volume information' || n === 'recovery' || n === '$windows.~ws' || n === '$windows.~bt') continue
-      else if (n === 'windows.old') measure('windows.old', full, { label: 'Previous Windows (Windows.old)', kind: 'system', why: 'A copy of your old Windows kept after an upgrade so you can go back. Windows removes it after a few weeks.', action: { view: 'clean', label: 'Deep clean' } })
-      else measure(`dir:${e.name}`, full, { label: e.name, kind: 'folder', why: 'A folder at the top of the drive, usually created by an app or a developer tool.', action: { view: 'lens', label: 'Explore', path: full } })
+      else if (n === 'windows.old') measure('windows.old', full, { label: 'Previous Windows (Windows.old)', kind: 'system', why: 'Your previous Windows, kept so you can roll back.', action: { view: 'clean', label: 'Clean' } })
+      else measure(`dir:${e.name}`, full, { label: e.name, kind: 'folder', why: 'Top-level folder, usually made by an app or tool.', action: { view: 'lens', label: 'Explore', path: full } })
     }
   } else {
     let looseFiles = 0
@@ -177,7 +177,7 @@ export async function analyzeDrive(letter: string, emit: (r: StorageReport) => v
     }
     if (looseFiles) {
       const files = entries.filter((e) => e.isFile()).map((e) => path.join(root, e.name))
-      for (const f of files) measure('files', f, { label: 'Files at top level', kind: 'folder', why: 'Loose files sitting directly on the drive.', action: { view: 'lens', label: 'Explore', path: root } })
+      for (const f of files) measure('files', f, { label: 'Files at top level', kind: 'folder', why: 'Loose files at the root of the drive.', action: { view: 'lens', label: 'Explore', path: root } })
     }
   }
 
@@ -187,7 +187,7 @@ export async function analyzeDrive(letter: string, emit: (r: StorageReport) => v
   if (abort.signal.aborted) return report
   const small = [...segs.values()].filter((s) => s.id.startsWith('dir:') && s.bytes < Math.max(512 * 1024 ** 2, (report.total - report.free) * 0.015))
   if (small.length > 1) {
-    const merged = seg('dir:*', { label: 'Other folders', kind: 'folder', why: 'Smaller folders at the top of the drive.', action: { view: 'lens', label: 'Explore', path: root }, pending: false })
+    const merged = seg('dir:*', { label: 'Other folders', kind: 'folder', why: 'Smaller top-level folders combined.', action: { view: 'lens', label: 'Explore', path: root }, pending: false })
     for (const s of small) {
       merged.bytes += s.bytes
       merged.paths.push(...s.paths)

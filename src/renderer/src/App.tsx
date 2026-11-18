@@ -12,6 +12,10 @@ import SettingsView from '@/views/Settings'
 import Storage from '@/views/Storage'
 import Apps from '@/views/Apps'
 import { Dot } from '@/components/ui'
+import { Wordmark } from '@/components/Logo'
+import Tour from '@/components/Tour'
+import { UpdateCard } from '@/components/Update'
+import { Mascot } from '@/components/Mascot'
 import { api } from '@/lib/api'
 
 const NAV: { id: View; label: string; icon: typeof LayoutGrid }[] = [
@@ -56,30 +60,43 @@ export default function App() {
   useEffect(() => {
     load()
   }, [load])
-  const preview = hash === '#preview-cleaning' ? <CleaningOverlay progress={{ done: 3, total: 8, label: 'Cleaning Google Chrome · Profile 12', freed: 1.83e9 }} /> : null
+  const preview =
+    hash === '#preview-cleaning' ? (
+      <CleaningOverlay progress={{ done: 3, total: 8, label: 'Cleaning Google Chrome · Profile 12', freed: 1.83e9 }} />
+    ) : hash === '#preview-mascot' ? (
+      <div className="fixed inset-0 z-[100] flex items-center justify-center gap-16 bg-bg text-ink">
+        {(['happy', 'meh', 'sad'] as const).map((m) => (
+          <div key={m} className="flex flex-col items-center gap-3 text-[12.5px] text-muted">
+            <Mascot mood={m} size={120} />
+            {m}
+          </div>
+        ))}
+      </div>
+    ) : null
 
   return (
     <div className="flex h-full">
       {preview}
-      <aside className="flex w-[228px] shrink-0 flex-col border-r border-line bg-panel">
+      <Tour />
+      <aside className="flex w-[240px] shrink-0 flex-col border-r border-line/70 bg-panel">
         <div className="drag flex h-[60px] items-center gap-2.5 px-5 pt-1">
-          <Logo />
-          <span className="font-display text-[15px] font-semibold tracking-[-0.01em]">Basefit</span>
+          <Wordmark />
         </div>
-        <nav className="flex flex-col gap-0.5 px-3 pt-2">
+        <nav className="flex flex-col gap-px px-3 pt-3">
           {NAV.map((n) => {
             const active = view === n.id
             const Icon = n.icon
             return (
               <button
                 key={n.id}
+                data-tour={n.id}
                 onClick={() => go(n.id)}
                 className={cx(
-                  'relative flex h-9 items-center gap-3 rounded-lg px-3 text-left text-[13.5px] transition-colors',
-                  active ? 'bg-raised font-medium text-ink shadow-[0_0_0_1px_var(--line)]' : 'text-ink-2 hover:bg-sunken/70 hover:text-ink'
+                  'relative flex h-8 items-center gap-2.5 rounded-lg px-2.5 text-left text-[13.5px] transition-colors duration-150',
+                  active ? 'bg-active text-ink' : 'text-ink-2 hover:bg-hover hover:text-ink'
                 )}
               >
-                <Icon size={16} strokeWidth={active ? 2.1 : 1.8} className={active ? 'text-accent' : 'text-muted'} />
+                <Icon size={16} strokeWidth={1.6} className={active ? 'text-ink' : 'text-muted'} />
                 <span className="flex-1">{n.label}</span>
                 {n.id === 'clean' && phase === 'scanning' && <Dot />}
                 {n.id === 'clean' && phase === 'cleaning' && <Dot />}
@@ -90,19 +107,23 @@ export default function App() {
             )
           })}
         </nav>
-        <div className="mt-auto flex flex-col gap-0.5 px-3 pb-3">
+        <div className="mt-auto">
+          <UpdateCard />
+        </div>
+        <div className="flex flex-col gap-0.5 px-3 pb-3">
           <button
             onClick={() => go('settings')}
+            data-tour="settings"
             className={cx(
-              'flex h-9 items-center gap-3 rounded-lg px-3 text-[13.5px] transition-colors',
-              view === 'settings' ? 'bg-raised font-medium text-ink shadow-[0_0_0_1px_var(--line)]' : 'text-ink-2 hover:bg-sunken/70'
+              'flex h-8 items-center gap-2.5 rounded-lg px-2.5 text-[13.5px] transition-colors duration-150',
+              view === 'settings' ? 'bg-active text-ink' : 'text-ink-2 hover:bg-hover hover:text-ink'
             )}
           >
-            <Settings2 size={16} strokeWidth={1.8} className={view === 'settings' ? 'text-accent' : 'text-muted'} />
+            <Settings2 size={16} strokeWidth={1.6} className={view === 'settings' ? 'text-ink' : 'text-muted'} />
             Settings
           </button>
           {info && (
-            <div className="mt-2 flex items-center gap-2.5 border-t border-line px-3 pt-3 text-[12px] text-muted">
+            <div data-tour="admin" className="mt-2 flex items-center gap-2.5 border-t border-line px-3 pt-3 text-[12px] text-muted">
               {info.isAdmin ? <ShieldCheck size={14} className="text-accent" /> : <ShieldAlert size={14} className="text-faint" />}
               <span className="flex-1 truncate">{info.isAdmin ? 'Administrator' : 'Standard access'}</span>
               {!info.isAdmin && (
@@ -128,11 +149,3 @@ export default function App() {
   )
 }
 
-function Logo() {
-  return (
-    <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden>
-      <rect x="1" y="1" width="18" height="18" rx="5.5" fill="var(--accent)" />
-      <path d="M6 13.5h8M7.5 10h5M9 6.5h2" stroke="var(--accent-ink)" strokeWidth="1.7" strokeLinecap="round" />
-    </svg>
-  )
-}

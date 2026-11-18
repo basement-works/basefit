@@ -5,10 +5,11 @@ import { Button, Page, Switch, matches } from '@/components/ui'
 
 const Query = createContext('')
 import { cx } from '@/lib/format'
+import { UpdateControls } from '@/components/Update'
 import type { Settings } from '@shared/types'
 
 export default function SettingsView() {
-  const { settings, updateSettings, info } = useApp()
+  const { settings, updateSettings, info, update } = useApp()
   const [adb, setAdb] = useState(settings?.adbPath ?? '')
   const [q, setQ] = useState('')
   if (!settings) return null
@@ -28,10 +29,10 @@ export default function SettingsView() {
             onChange={(theme) => updateSettings({ theme })}
           />
         </Row>
-        <Row label="Deep clean" hint="Scan system areas too, close apps that lock their caches, retry files that were in use and flush DNS.">
+        <Row label="Deep clean" hint="Also scan system areas and work around locked files.">
           <Switch on={settings.deepClean} onChange={(deepClean) => updateSettings({ deepClean })} label="Deep clean" />
         </Row>
-        <Row label="Old installers" hint="Files in Downloads older than this are suggested for removal.">
+        <Row label="Old installers" hint="Suggest installers in Downloads older than this.">
           <Segmented<number>
             value={settings.downloadsAgeDays}
             options={[
@@ -43,7 +44,7 @@ export default function SettingsView() {
             onChange={(downloadsAgeDays) => updateSettings({ downloadsAgeDays })}
           />
         </Row>
-        <Row label="adb location" hint="Leave empty to find it automatically on PATH or in the Android SDK.">
+        <Row label="adb location" hint="Leave empty to detect it automatically.">
           <div className="flex gap-2">
             <input
               value={adb}
@@ -55,7 +56,7 @@ export default function SettingsView() {
             />
           </div>
         </Row>
-        <Row label="Permissions" hint="System folders like Windows Update leftovers need administrator rights.">
+        <Row label="Permissions" hint="Needed to clean system folders.">
           {info?.isAdmin ? (
             <span className="text-[13px] text-accent">Running as administrator</span>
           ) : (
@@ -64,8 +65,16 @@ export default function SettingsView() {
             </Button>
           )}
         </Row>
-        <Row label="About" hint="Basefit only removes caches, logs and leftovers that apps rebuild. Everything it removes is deleted permanently, so you always review first.">
-          <span className="text-[13px] text-muted">Version 0.2.0</span>
+        <Row label="Tour" hint="A 30-second walk through each part of Basefit.">
+          <Button size="sm" onClick={() => useApp.getState().setTour(true)}>
+            Take the tour
+          </Button>
+        </Row>
+        <Row label="Updates" hint="New versions install in place — your settings are kept.">
+          <UpdateControls />
+        </Row>
+        <Row label="About" hint="Basefit by Basement Works. Deletes permanently — you always review first.">
+          <span className="num text-[13px] text-muted">Version {update?.current ?? "—"}</span>
         </Row>
       </div>
       </Query.Provider>
@@ -80,7 +89,7 @@ function Row({ label, hint, children }: { label: string; hint?: string; children
     <div className="flex items-center justify-between gap-8 py-4">
       <div className="min-w-0">
         <div className="font-medium">{label}</div>
-        {hint && <div className="mt-0.5 max-w-[44ch] text-[12.5px] text-muted">{hint}</div>}
+        {hint && <div className="mt-0.5 truncate text-[12.5px] text-muted">{hint}</div>}
       </div>
       <div className="shrink-0">{children}</div>
     </div>

@@ -8,6 +8,8 @@ export interface ScanItem {
   path?: string
   bytes: number
   count: number
+  /** Optional app icon (data URL) for app-based items. */
+  icon?: string
 }
 
 export interface ScanCategory {
@@ -22,6 +24,10 @@ export interface ScanCategory {
   runningApps: string[]
   /** Review items go to the Recycle Bin instead of being removed outright. */
   disposal: 'delete' | 'trash' | 'special'
+  /** Items are shown for insight but can only be cleaned together. */
+  atomic?: boolean
+  /** Short explanation shown with the category. */
+  note?: string
   items: ScanItem[]
   bytes: number
 }
@@ -126,6 +132,7 @@ export interface Settings {
   projectRoots: string[]
   adbPath: string
   deepClean: boolean
+  onboarded: boolean
   stats: { totalFreed: number; cleans: number; lastCleanAt: number | null }
 }
 
@@ -192,4 +199,46 @@ export interface AppDetail {
   folders: AppFolder[]
   cacheBytes: number
   dataBytes: number
+}
+
+/* ---------- Phone details ---------- */
+
+export interface AndroidInfo {
+  name: string
+  brand: string
+  model: string
+  codename: string
+  android: { version: string; sdk: number; patch: string; build: string; skin?: string }
+  cpu: { name: string; code: string; cores: number; clustersGHz: number[]; abi: string }
+  gpu?: string
+  gpuApi?: string
+  ram: { total: number; available: number }
+  storage: { total: number; used: number }
+  sd?: { total: number; used: number; id: string }
+  battery: {
+    level: number | null
+    status: string
+    health: string
+    tempC: number | null
+    voltage: number | null
+    technology: string
+    capacityMah: number | null
+    powered: 'AC' | 'USB' | 'Wireless' | null
+  }
+  display?: { width: number; height: number; dpi: number; fps: number | null }
+  kernel: string
+  uptimeSec: number
+}
+
+/* ---------- Updates ---------- */
+
+export interface UpdateState {
+  status: 'unsupported' | 'idle' | 'checking' | 'available' | 'not-available' | 'downloading' | 'downloaded' | 'error'
+  current: string
+  version?: string
+  notes?: string
+  releaseDate?: string
+  progress?: { percent: number; transferred: number; total: number; bytesPerSecond: number }
+  error?: string
+  checkedAt?: number
 }

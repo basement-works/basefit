@@ -7,6 +7,7 @@ import { BigBytes, Button, Dialog, Dot, Page, matches, rankColor } from '@/compo
 import { DriveRow } from './Overview'
 import { ago, bytes, count, cx } from '@/lib/format'
 import { load, save } from '@/lib/cache'
+import { compact } from '@/lib/segments'
 
 export default function SpaceLens() {
   const { drives, lensStart } = useApp()
@@ -77,7 +78,7 @@ export default function SpaceLens() {
 
   if (!dir)
     return (
-      <Page search={{ value: q, onChange: setQ, placeholder: 'Search drives' }} title="Space Lens" subtitle="Pick a drive to see what's using it. Sizes fill in as Basefit measures each folder.">
+      <Page search={{ value: q, onChange: setQ, placeholder: 'Search drives' }} title="Space Lens" subtitle="Pick a drive.">
         <div className="max-w-[860px] overflow-hidden rounded-2xl border border-line bg-raised">
           {drives.filter((d) => matches(q, d.label, d.letter))
             .filter((d) => d.kind !== 'network')
@@ -100,13 +101,13 @@ export default function SpaceLens() {
       search={{ value: q, onChange: setQ, placeholder: 'Search this folder' }}
       subtitle={
         <span className="flex items-center gap-0.5 text-[13px]">
-          <button onClick={() => setDir(null)} className="rounded px-1 hover:bg-sunken hover:text-ink">
+          <button onClick={() => setDir(null)} className="rounded px-1 hover:bg-hover hover:text-ink">
             Drives
           </button>
           {crumbs.map((c, i) => (
             <span key={c.path} className="flex items-center gap-0.5">
               <ChevronRight size={13} className="text-faint" />
-              <button onClick={() => open(c.path)} className={cx('max-w-[180px] truncate rounded px-1 hover:bg-sunken hover:text-ink', i === crumbs.length - 1 && 'font-medium text-ink')}>
+              <button onClick={() => open(c.path)} className={cx('max-w-[180px] truncate rounded px-1 hover:bg-hover hover:text-ink', i === crumbs.length - 1 && 'font-medium text-ink')}>
                 {c.name}
               </button>
             </span>
@@ -135,19 +136,26 @@ export default function SpaceLens() {
         </div>
 
         {/* Composition strip: the ten largest children at a glance */}
-        <div className="grow flex h-3.5 gap-[2px] overflow-hidden rounded-full bg-sunken">
+        <div className="grow flex h-3.5 gap-[2px] overflow-hidden rounded-full bg-track">
           {total > 0 &&
-            sorted.slice(0, 10).map((e, i) => (
-              <div
-                key={e.path}
-                title={`${e.name} · ${bytes(e.bytes)}`}
-                className="h-full transition-[width,background] duration-700 ease-out"
-                style={{ width: `${(e.bytes / total) * 100}%`, background: rankColor(i) }}
-              />
-            ))}
-          {total > 0 && sorted.length > 10 && (
-            <div className="h-full flex-1" style={{ background: 'var(--k-other)' }} title={`Everything else · ${bytes(sorted.slice(10).reduce((s, e) => s + e.bytes, 0))}`} />
-          )}
+            (() => {
+              const c = compact(sorted.map((e) => ({ ...e, id: e.path })), total)
+              return (
+                <>
+                  {c.keep.map((e, i) => (
+                    <div
+                      key={e.path}
+                      title={`${e.name} · ${bytes(e.bytes)}`}
+                      className="h-full transition-[width,background] duration-700 ease-out"
+                      style={{ width: `${(e.bytes / total) * 100}%`, background: rankColor(i) }}
+                    />
+                  ))}
+                  {c.rest > 0 && (
+                    <div className="h-full transition-[width] duration-700" style={{ width: `${(c.rest / total) * 100}%`, background: 'var(--rest)' }} title={`${c.restCount} more · ${bytes(c.rest)}`} />
+                  )}
+                </>
+              )
+            })()}
         </div>
         <div className="mt-3 mb-6 flex flex-wrap gap-x-4 gap-y-1.5">
           {total > 0 &&
@@ -168,12 +176,12 @@ export default function SpaceLens() {
             <div
               key={e.path}
               onClick={() => e.isDir && open(e.path)}
-              className={cx('group flex items-center gap-3.5 px-4 py-2.5', i > 0 && 'border-t border-line', e.isDir && 'cursor-pointer hover:bg-panel')}
+              className={cx('group flex items-center gap-3.5 px-4 py-2.5', i > 0 && 'border-t border-line', e.isDir && 'cursor-pointer hover:bg-hover')}
             >
               {e.isDir ? <Folder size={16} className="shrink-0" style={{ color: rankColor(rank.get(e.path) ?? 99) }} strokeWidth={1.8} /> : <File size={16} className="shrink-0" style={{ color: rankColor(rank.get(e.path) ?? 99) }} strokeWidth={1.8} />}
               <div className="min-w-0 flex-1">
                 <div className="truncate text-[13.5px]">{e.name}</div>
-                <div className="mt-1 h-1 max-w-[320px] overflow-hidden rounded-full bg-sunken">
+                <div className="mt-1 h-1 max-w-[320px] overflow-hidden rounded-full bg-track">
                   <div className={cx('grow h-full rounded-full transition-[width,background] duration-500', e.pending && 'opacity-60')} style={{ width: `${(e.bytes / max) * 100}%`, background: rankColor(rank.get(e.path) ?? 99) }} />
                 </div>
               </div>
@@ -234,7 +242,7 @@ function IconBtn({ title, onClick, children }: { title: string; onClick: () => v
         e.stopPropagation()
         onClick()
       }}
-      className="grid size-7 place-items-center rounded-md text-muted hover:bg-sunken hover:text-ink"
+      className="grid size-7 place-items-center rounded-md text-muted hover:bg-hover hover:text-ink"
     >
       {children}
     </button>

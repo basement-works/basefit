@@ -20,6 +20,11 @@ export default function Apps() {
   const [loadedAt, setLoadedAt] = useState(0)
   const [q, setQ] = useState('')
   const [sort, setSort] = useState<Sort>('size')
+  const [layout, setLayout] = useState<'grid' | 'list'>(() => load_<'grid' | 'list'>('apps-layout') ?? 'grid')
+  const setLayoutPersist = (v: 'grid' | 'list') => {
+    setLayout(v)
+    save('apps-layout', v)
+  }
   const [filter, setFilter] = useState<'all' | 'win32' | 'store'>('all')
   const [showSystem, setShowSystem] = useState(false)
   const [selected, setSelected] = useState<string | null>(null)
@@ -125,7 +130,7 @@ export default function Apps() {
   return (
     <Page
       title="Apps"
-      subtitle="Everything installed on this PC or a connected phone. Clear an app’s cache, or uninstall it and sweep up what it leaves behind."
+      subtitle="On this PC and your connected phones."
       search={{ value: q, onChange: setQ, placeholder: 'Search apps' }}
       actions={
         <Button variant="ghost" onClick={() => load(true)} aria-label="Refresh list">
@@ -165,42 +170,81 @@ export default function Apps() {
         ) : (
           <div className={cx('grid gap-5', sel ? 'grid-cols-[1fr_360px]' : 'grid-cols-1')}>
             <div className="min-w-0">
-              <p className="mb-2 px-1 text-[12.5px] text-muted">
-                {count(shown.length, 'app')} · <span className="num">{bytes(totalSize)}</span>
-                {source.kind === 'pc' && <span className="text-faint"> · sizes reported by installers, refined when you open an app</span>}
-              </p>
-              <div className="stagger overflow-hidden rounded-2xl border border-line bg-raised">
-                {shown.map((a, i) => (
-                  <button
-                    key={a.id}
-                    onClick={() => setSelected(a.id === selected ? null : a.id)}
-                    className={cx('flex w-full items-center gap-3.5 px-4 py-2.5 text-left transition-colors', i > 0 && 'border-t border-line', a.id === selected ? 'bg-accent-soft/60' : 'hover:bg-panel')}
-                  >
-                    <AppIcon app={a} url={icons[a.id] ?? phoneIcons[a.id]} />
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-2">
-                        <span className="truncate text-[13.5px] font-medium">{a.name}</span>
-                        {a.source === 'store' && <Tag>Store</Tag>}
-                        {a.system && <Tag>System</Tag>}
-                      </div>
-                      <div className={cx('truncate text-[12px] text-muted', a.source === 'android' && 'font-mono text-[11.5px]')}>
-                        {[a.publisher, a.version && `v${a.version}`].filter(Boolean).join(' · ') || '—'}
-                      </div>
-                    </div>
-                    {a.source === 'android' && (a.cacheBytes ?? 0) > 0 && <span className="num hidden text-[12px] text-faint md:block">cache {bytes(a.cacheBytes!)}</span>}
-                    {a.installedAt && <span className="hidden w-24 text-right text-[12px] text-faint lg:block">{ago(a.installedAt)}</span>}
-                    <span className="w-24 shrink-0 text-right">
-                      <span className="num block text-[13px] text-ink-2">{a.size ? bytes(a.size) : '—'}</span>
-                      {a.size > 0 && (
-                        <span className="mt-1 ml-auto block h-1 w-full overflow-hidden rounded-full bg-sunken">
-                          <span className="grow block h-full rounded-full" style={{ width: `${Math.max(3, (a.size / maxSize) * 100)}%`, background: rankColor(sizeRank.get(a.id) ?? 99), marginLeft: 'auto' }} />
-                        </span>
-                      )}
-                    </span>
-                  </button>
-                ))}
-                {!shown.length && <Empty icon={<Package size={18} />} title={q ? `No apps match “${q}”` : 'No apps found'} />}
+              <div className="mb-3 flex items-center justify-between px-1">
+                <p className="num text-[12.5px] text-muted">
+                  {count(shown.length, 'app')} · {bytes(totalSize)}
+                </p>
+                <Segmented value={layout} onChange={setLayoutPersist} options={[['grid', 'Grid'], ['list', 'List']]} />
               </div>
+
+              {!shown.length && (
+                <div className="rounded-2xl border border-line bg-raised">
+                  <Empty icon={<Package size={18} />} title={q ? `No apps match “${q}”` : 'No apps found'} />
+                </div>
+              )}
+
+              {layout === 'grid' ? (
+                <div className={cx('stagger grid gap-3', sel ? 'grid-cols-2' : 'grid-cols-[repeat(auto-fill,minmax(210px,1fr))]')}>
+                  {shown.map((a, i) => {
+                    // Bento: the two largest apps get wide feature cards when sorted by size.
+                    const feature = sort === 'size' && !q && i < 2 && !sel
+                    const share = a.size / maxSize
+                    return (
+                      <button
+                        key={a.id}
+                        onClick={() => setSelected(a.id === selected ? null : a.id)}
+                        className={cx(
+                          'group flex min-w-0 flex-col rounded-2xl border p-4 text-left transition-[background,border-color,box-shadow] duration-150',
+                          feature && 'col-span-2',
+                          a.id === selected ? 'border-accent-line bg-accent-soft/50' : 'border-line bg-raised hover:border-line-strong hover:shadow-soft'
+                        )}
+                      >
+                        <div className="flex items-start gap-3">
+                          <AppIcon app={a} url={icons[a.id] ?? phoneIcons[a.id]} size={feature ? 44 : 36} />
+                          <div className="min-w-0 flex-1">
+                            <div className={cx('truncate font-medium text-ink', feature ? 'text-[15px]' : 'text-[13.5px]')}>{a.name}</div>
+                            <div className="truncate text-[12px] text-muted">{a.publisher || '—'}</div>
+                          </div>
+                          {(a.source === 'store' || a.system) && <Tag>{a.system ? 'System' : 'Store'}</Tag>}
+                        </div>
+                        <div className="mt-auto pt-4">
+                          <div className="flex items-baseline justify-between">
+                            <span className={cx('num font-semibold tracking-[-0.02em] text-ink', feature ? 'text-[22px]' : 'text-[16px]')}>{a.size ? bytes(a.size) : '—'}</span>
+                            <span className="num text-[11.5px] text-faint">
+                              {a.source === 'android' ? (a.cacheBytes ? `${bytes(a.cacheBytes)} cache` : '') : a.installedAt ? ago(a.installedAt) : a.version ? `v${a.version}` : ''}
+                            </span>
+                          </div>
+                          <div className="mt-2 h-1 overflow-hidden rounded-full bg-track">
+                            {a.size > 0 && <div className="grow h-full rounded-full" style={{ width: `${Math.max(2, share * 100)}%`, background: rankColor(sizeRank.get(a.id) ?? 99) }} />}
+                          </div>
+                        </div>
+                      </button>
+                    )
+                  })}
+                </div>
+              ) : (
+                <div className="stagger overflow-hidden rounded-2xl border border-line bg-raised">
+                  {shown.map((a, i) => (
+                    <button
+                      key={a.id}
+                      onClick={() => setSelected(a.id === selected ? null : a.id)}
+                      className={cx('flex w-full items-center gap-4 px-5 py-3.5 text-left transition-colors', i > 0 && 'border-t border-line', a.id === selected ? 'bg-accent-soft/50' : 'hover:bg-hover')}
+                    >
+                      <AppIcon app={a} url={icons[a.id] ?? phoneIcons[a.id]} size={34} />
+                      <div className="min-w-0 flex-1">
+                        <div className="truncate text-[13.5px] font-medium">{a.name}</div>
+                        <div className="truncate text-[12px] text-muted">{[a.publisher, a.version && `v${a.version}`].filter(Boolean).join(' · ') || '—'}</div>
+                      </div>
+                      <span className="w-28 shrink-0">
+                        <span className="num block text-right text-[13px] font-medium text-ink">{a.size ? bytes(a.size) : '—'}</span>
+                        <span className="mt-1.5 block h-1 overflow-hidden rounded-full bg-track">
+                          {a.size > 0 && <span className="grow block h-full rounded-full" style={{ width: `${Math.max(2, (a.size / maxSize) * 100)}%`, background: rankColor(sizeRank.get(a.id) ?? 99) }} />}
+                        </span>
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
             {sel && (
               <div className="sticky top-0 self-start">
@@ -273,7 +317,7 @@ function Panel({ app, icon, onClose, children }: { app: InstalledApp; icon?: str
           <div className={cx('mt-0.5 text-[12.5px] break-all text-muted', app.source === 'android' && 'font-mono text-[11.5px]')}>{app.publisher || 'Unknown publisher'}</div>
           <div className="mt-0.5 text-[12px] text-faint">{[app.version && `Version ${app.version}`, app.installedAt && `Installed ${new Date(app.installedAt).toLocaleDateString()}`].filter(Boolean).join(' · ')}</div>
         </div>
-        <button onClick={onClose} aria-label="Close" className="grid size-7 place-items-center rounded-md text-faint hover:bg-sunken hover:text-ink">
+        <button onClick={onClose} aria-label="Close" className="grid size-7 place-items-center rounded-md text-faint hover:bg-hover hover:text-ink">
           <X size={15} />
         </button>
       </div>
@@ -461,7 +505,7 @@ function PcDetail({ app, icon, onClose, onRemoved, onDone }: { app: InstalledApp
           <p className="mb-1.5 text-[12px] font-semibold text-muted">On disk</p>
           <ul className="max-h-48 space-y-0.5 overflow-auto">
             {detail.folders.map((f) => (
-              <li key={f.path} className="group flex items-center gap-2 rounded-md px-1.5 py-1 hover:bg-panel">
+              <li key={f.path} className="group flex items-center gap-2 rounded-md px-1.5 py-1 hover:bg-hover">
                 <span className={cx('size-1.5 shrink-0 rounded-full', f.kind === 'cache' ? 'bg-amber' : f.kind === 'install' ? 'bg-accent' : 'bg-faint')} />
                 <span className="selectable min-w-0 flex-1 truncate font-mono text-[11px] text-muted" title={f.path}>
                   {f.path.replace(/^C:\\Users\\[^\\]+/i, '~')}

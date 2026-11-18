@@ -3,52 +3,60 @@
 @custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
 
 :root {
-  --bg: #f5f5f7;
-  --panel: #fafafa;
+  --bg: #faf9f5;
+  --panel: #f3f1ea;
   --raised: #ffffff;
-  --sunken: #ececf0;
-  --line: #e5e5ea;
-  --line-strong: #d1d1d6;
-  --ink: #1d1d1f;
-  --ink-2: #3a3a3c;
-  --muted: #6e6e73;
-  --faint: #a1a1a6;
-  --accent: #1f8a4c;
-  --accent-hover: #19773f;
+  --sunken: #efede6;
+  --line: #e7e4da;
+  --line-strong: #d6d2c6;
+  --ink: #141413;
+  --ink-2: #3d3d3a;
+  --muted: #73726c;
+  --faint: #a3a197;
+  --accent: #c96442;
+  --accent-hover: #b4583a;
   --accent-ink: #ffffff;
-  --accent-soft: #e4f4ea;
-  --accent-line: #b7e0c4;
-  --amber: #b25000;
-  --amber-soft: #fff1e0;
-  --red: #d70015;
-  --red-soft: #ffe8ea;
-  --bar: #1f8a4c;
-  --shadow: 0 0.5px 1px rgb(0 0 0 / 0.05), 0 6px 24px -6px rgb(0 0 0 / 0.08);
+  --accent-soft: #f6e8e1;
+  --accent-line: #ebc6b6;
+  --amber: #a65c12;
+  --amber-soft: #f8ecdc;
+  --red: #b83a2e;
+  --red-soft: #f8e4e1;
+  --bar: #c96442;
+  --ok: #5a8a63;
+  --ok-soft: #e6efe5;
+  --hover: rgb(20 20 19 / 0.045);
+  --active: rgb(20 20 19 / 0.07);
+  --shadow: 0 0 0 0.5px rgb(20 20 19 / 0.06), 0 4px 20px rgb(20 20 19 / 0.04);
   color-scheme: light;
 }
 
 [data-theme='dark'] {
-  --bg: #202023;
-  --panel: #26262a;
-  --raised: #2c2c30;
-  --sunken: #1a1a1d;
-  --line: #3a3a3f;
-  --line-strong: #4a4a50;
-  --ink: #f5f5f7;
-  --ink-2: #d1d1d6;
-  --muted: #a1a1a8;
-  --faint: #75757c;
-  --accent: #30d158;
-  --accent-hover: #4ee07a;
-  --accent-ink: #04210f;
-  --accent-soft: #1d3a27;
-  --accent-line: #2b6640;
-  --amber: #ff9f0a;
-  --amber-soft: #3d2c14;
-  --red: #ff453a;
-  --red-soft: #4a2220;
-  --bar: #30d158;
-  --shadow: 0 0.5px 1px rgb(0 0 0 / 0.3), 0 10px 30px -10px rgb(0 0 0 / 0.45);
+  --bg: #262624;
+  --panel: #1f1e1d;
+  --raised: #30302e;
+  --sunken: #1c1c1b;
+  --line: #3a3936;
+  --line-strong: #4a4945;
+  --ink: #f5f4ef;
+  --ink-2: #c8c6bd;
+  --muted: #9c9a92;
+  --faint: #6f6d67;
+  --accent: #d97757;
+  --accent-hover: #e2896b;
+  --accent-ink: #ffffff;
+  --accent-soft: #3d2b24;
+  --accent-line: #6b4335;
+  --amber: #e2a356;
+  --amber-soft: #3a2e1e;
+  --red: #e5766a;
+  --red-soft: #452723;
+  --bar: #d97757;
+  --ok: #84b38b;
+  --ok-soft: #26352a;
+  --hover: rgb(245 244 239 / 0.05);
+  --active: rgb(245 244 239 / 0.08);
+  --shadow: 0 0 0 0.5px rgb(0 0 0 / 0.25), 0 6px 24px rgb(0 0 0 / 0.22);
   color-scheme: dark;
 }
 
@@ -72,9 +80,16 @@
   --color-amber-soft: var(--amber-soft);
   --color-red: var(--red);
   --color-red-soft: var(--red-soft);
-  --font-sans: 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;
-  --font-display: 'Segoe UI Variable Display', 'Segoe UI', system-ui, sans-serif;
-  --font-mono: 'Cascadia Mono', 'Cascadia Code', Consolas, monospace;
+  --font-sans: 'Plus Jakarta Sans Variable', 'Segoe UI', system-ui, sans-serif;
+  --font-display: 'Plus Jakarta Sans Variable', 'Segoe UI', system-ui, sans-serif;
+  --font-ui-display: 'Plus Jakarta Sans Variable', 'Segoe UI', system-ui, sans-serif;
+  --color-hover: var(--hover);
+  --color-track: var(--track);
+  --color-rest: var(--rest);
+  --color-ok: var(--ok);
+  --color-ok-soft: var(--ok-soft);
+  --color-active: var(--active);
+  --font-mono: 'Plus Jakarta Sans Variable', 'Segoe UI', system-ui, sans-serif;
   --shadow-soft: var(--shadow);
 }
 
@@ -251,7 +266,10 @@ select {
 
 body {
   text-rendering: optimizeLegibility;
-  letter-spacing: -0.003em;
+  letter-spacing: -0.002em;
+  word-spacing: 0.04em;
+  font-variant-ligatures: no-common-ligatures;
+
 }
 
 /* ---------- Motion ---------- */
@@ -385,25 +403,29 @@ body {
 
 /* ---------- Crispness ---------- */
 
-/* Segoe UI Variable ships optical sizes: small text uses the "Small" cut, which is drawn
-   with more open shapes and spacing so it stays sharp at 11–12.5px. */
+/* One family everywhere. Hierarchy comes from size, weight and tracking — never a second font.
+   Small text gets a touch of extra spacing so it stays open; large text tightens up. */
 [class*='text-[10'],
 [class*='text-[11'],
 [class*='text-[12px]'],
 [class*='text-[12.5px]'],
 kbd {
-  font-family: 'Segoe UI Variable Small', 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;
-  letter-spacing: 0.002em;
+  letter-spacing: 0.006em;
 }
 h1,
-h2,
 .font-display {
-  font-family: var(--font-display);
+  font-family: var(--font-sans);
+  letter-spacing: -0.022em;
+}
+/* Big numbers: tabular, tight, slightly lighter than headings so they read as data. */
+.font-display.num,
+.num.font-display {
+  letter-spacing: -0.03em;
 }
 
 /* Cards: hairline edge plus a faint top highlight, like glass catching light. */
-.bg-raised.border-line {
-  box-shadow: 0 1px 2px rgb(0 0 0 / 0.035);
+.bg-raised.border-line:not(button) {
+  box-shadow: 0 1px 2px rgb(20 20 19 / 0.03), 0 6px 24px -12px rgb(20 20 19 / 0.06);
 }
 [data-theme='dark'] .bg-raised.border-line {
   box-shadow:
@@ -441,4 +463,112 @@ img {
 [data-theme='dark'] {
   --mono-bg: 0.38;
   --mono-fg: 0.9;
+}
+
+/* Progress sheen: a soft highlight gliding along a filling bar */
+@keyframes sheen {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(600%);
+  }
+}
+.sheen {
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.45), transparent);
+  animation: sheen 1.6s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+/* ---------- Mascot ---------- */
+@keyframes bit-bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-1.8px);
+  }
+}
+@keyframes bit-shadow {
+  0%,
+  100% {
+    transform: scaleX(1);
+    opacity: 0.14;
+  }
+  50% {
+    transform: scaleX(0.9);
+    opacity: 0.1;
+  }
+}
+@keyframes bit-blink {
+  0%,
+  92%,
+  100% {
+    transform: scaleY(1);
+  }
+  95% {
+    transform: scaleY(0.1);
+  }
+}
+@keyframes bit-drop {
+  0% {
+    transform: translateY(-2px);
+    opacity: 0;
+  }
+  25% {
+    opacity: 1;
+  }
+  80% {
+    transform: translateY(7px);
+    opacity: 0.9;
+  }
+  100% {
+    transform: translateY(9px);
+    opacity: 0;
+  }
+}
+@keyframes bit-hop {
+  0%,
+  100% {
+    transform: translateY(0) scale(1, 1);
+  }
+  12% {
+    transform: translateY(0) scale(1.06, 0.92);
+  }
+  30% {
+    transform: translateY(-9px) scale(0.96, 1.05);
+  }
+  48% {
+    transform: translateY(0) scale(1.04, 0.95);
+  }
+  60% {
+    transform: translateY(0) scale(1, 1);
+  }
+}
+.bit-bob {
+  animation: bit-bob 3.2s ease-in-out infinite;
+}
+.bit-hop {
+  animation: bit-hop 1.6s cubic-bezier(0.3, 0.7, 0.3, 1) 2;
+}
+.bit-slow {
+  animation-duration: 4.6s;
+}
+.bit-shadow {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: bit-shadow 3.2s ease-in-out infinite;
+}
+.bit-blink {
+  animation: bit-blink 4.8s ease-in-out infinite;
+}
+.bit-drop {
+  animation: bit-drop 2.4s ease-in infinite;
+}
+
+/* Meter surfaces: empty space reads as a soft track, never as black; the merged
+   "everything else" segment is a calm neutral that stays visible in both themes. */
+:root {
+  --track: color-mix(in oklab, var(--ink) 9%, transparent);
+  --rest: color-mix(in oklab, var(--ink) 30%, transparent);
 }

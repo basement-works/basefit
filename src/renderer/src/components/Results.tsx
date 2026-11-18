@@ -4,6 +4,8 @@ import type { CategoryGroup, CleanProgress, CleanResult, ScanCategory } from '@s
 import { BigBytes, Button, Checkbox, Dialog, Meter, Tag, matches, rankColor } from './ui'
 import { bytes, count, cx } from '@/lib/format'
 import { CleaningOverlay } from './CleaningOverlay'
+import { Mascot } from './Mascot'
+import { compact } from '@/lib/segments'
 
 export type Selection = Record<string, string[]>
 
@@ -81,7 +83,7 @@ export function ResultsList({
                 return (
                   <div key={c.id} className={cx(idx > 0 && 'border-t border-line')}>
                     <div
-                      className={cx('group flex items-center gap-3.5 px-4 py-3', expandable && 'cursor-pointer hover:bg-panel')}
+                      className={cx('group flex items-center gap-3.5 px-4 py-3', expandable && 'cursor-pointer hover:bg-hover')}
                       onClick={() => expandable && setOpen({ ...open, [c.id]: !expanded })}
                     >
                       <Checkbox state={c.requiresAdmin ? false : state} onChange={(on) => !c.requiresAdmin && setCat(c, on)} label={c.name} />
@@ -89,6 +91,9 @@ export function ResultsList({
                         <div className="flex flex-wrap items-center gap-2">
                           <span className="size-2 shrink-0 rounded-full" style={{ background: rankColor(rankOf.get(c.id) ?? 99) }} />
                           <span className={cx('font-medium', c.requiresAdmin && 'text-muted')}>{c.name}</span>
+                          {c.atomic && (
+                            <Tag title={c.note}>Clears all together</Tag>
+                          )}
                           {c.requiresAdmin && (
                             <Tag tone="amber" title="Windows only lets administrators remove these">
                               <Lock size={11} /> Needs admin
@@ -118,11 +123,19 @@ export function ResultsList({
                     )}
                     {expanded && (
                       <div className="border-t border-line bg-panel py-1">
+                        {c.note && (
+                          <p className="mx-[46px] mt-1 mb-1.5 rounded-lg bg-sunken px-3 py-2 text-[12px] leading-relaxed text-muted">{c.note}</p>
+                        )}
                         {c.items.filter((i) => matches(query, c.name, c.description) || matches(query, i.label, i.detail, i.path)).map((i) => (
-                          <div key={i.id} className="flex items-center gap-3.5 py-1.5 pr-[46px] pl-[46px]">
-                            {c.items.length > 1 && !c.requiresAdmin && (
+                          <div key={i.id} className="flex items-center gap-3 py-1.5 pr-[46px] pl-[46px]">
+                            {c.items.length > 1 && !c.requiresAdmin && !c.atomic && (
                               <Checkbox state={ids.has(i.id)} onChange={(on) => setItem(c, i.id, on)} label={i.label} />
                             )}
+                            {i.icon ? (
+                              <img src={i.icon} alt="" className="size-6 shrink-0 rounded-md" />
+                            ) : c.items.some((x) => x.icon) ? (
+                              <span className="grid size-6 shrink-0 place-items-center rounded-md bg-sunken text-[11px] font-semibold text-muted">{i.label.charAt(0).toUpperCase()}</span>
+                            ) : null}
                             <div className="min-w-0 flex-1">
                               <div className="truncate text-[13px]">{i.label}</div>
                               {(i.detail || i.path) && (
@@ -178,7 +191,7 @@ export function CleanBar({
         <div>
           <BigBytes value={total} className="text-[52px] leading-none font-semibold" />
           <p className="mt-2 text-[13.5px] text-muted">
-            found across {count(categories.length, 'place')} · <span className="num text-ink-2">{bytes(sel)}</span> selected
+            <span className="num text-ink-2">{bytes(sel)}</span> selected · {count(categories.length, 'place')}
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -203,15 +216,23 @@ export function CleanBar({
         const ranked = [...categories].sort((a, b) => b.bytes - a.bytes)
         return (
           <div className="-mt-2 mb-8">
-            <div className="grow flex h-3.5 gap-[2px] overflow-hidden rounded-full bg-sunken">
-              {ranked.map((c, i) => (
-                <div
-                  key={c.id}
-                  title={`${c.name} · ${bytes(c.bytes)}`}
-                  className="h-full transition-[width,opacity] duration-700"
-                  style={{ width: `${total ? (c.bytes / total) * 100 : 0}%`, background: rankColor(i), opacity: (selection[c.id] ?? []).length ? 1 : 0.25 }}
-                />
-              ))}
+            <div className="grow flex h-3.5 gap-[2px] overflow-hidden rounded-full bg-track">
+              {(() => {
+                const cc = compact(ranked, total)
+                return (
+                  <>
+                    {cc.keep.map((c, i) => (
+                      <div
+                        key={c.id}
+                        title={`${c.name} · ${bytes(c.bytes)}`}
+                        className="h-full transition-[width,opacity] duration-700"
+                        style={{ width: `${total ? (c.bytes / total) * 100 : 0}%`, background: rankColor(i), opacity: (selection[c.id] ?? []).length ? 1 : 0.25 }}
+                      />
+                    ))}
+                    {cc.rest > 0 && <div className="h-full" style={{ width: `${(cc.rest / total) * 100}%`, background: 'var(--rest)' }} title={`${cc.restCount} more · ${bytes(cc.rest)}`} />}
+                  </>
+                )
+              })()}
             </div>
             <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1.5">
               {ranked.slice(0, 6).map((c, i) => (
@@ -235,9 +256,9 @@ export function CleanBar({
         </h3>
         <p className="mt-1.5 text-[13.5px] text-muted">
           {trashing
-            ? 'Everything selected is deleted permanently — nothing goes to the Recycle Bin.'
-            : 'Everything selected is deleted permanently — nothing goes to the Recycle Bin. Apps rebuild what they need.'}{' '}
-          {deep ? 'Deep clean retries anything that was in use and finishes by flushing the DNS cache.' : 'Files that are in use are skipped.'}
+            ? 'Deleted permanently.'
+            : 'Deleted permanently. Apps rebuild what they need.'}{' '}
+          {deep ? 'Locked files are retried.' : 'Files in use are skipped.'}
         </p>
         {running.length > 0 && (
           <label className="mt-4 flex cursor-pointer items-start gap-3 rounded-lg border border-amber/30 bg-amber-soft px-3 py-2.5 text-[13px] text-amber">
@@ -281,11 +302,7 @@ export function Done({ result, onDone, note }: { result: CleanResult; onDone: ()
   const [show, setShow] = useState(false)
   return (
     <div className="rise mx-auto flex max-w-[460px] flex-col items-center py-16 text-center">
-      <svg width="52" height="52" viewBox="0 0 52 52" className="text-accent">
-        <circle cx="26" cy="26" r="24" fill="none" stroke="currentColor" strokeOpacity="0.2" strokeWidth="2" />
-        <path d="M16 27 l7 7 l13 -15" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ strokeDasharray: 40, strokeDashoffset: 0, animation: 'draw 600ms ease-out both' }} />
-        <style>{'@keyframes draw{from{stroke-dashoffset:40}to{stroke-dashoffset:0}}'}</style>
-      </svg>
+      <Mascot mood="happy" size={60} celebrate className="text-ink" title="Nice and tidy" />
       <BigBytes value={result.freed} className="mt-5 text-[56px] leading-none font-semibold" />
       <p className="mt-2 text-[14px] text-ink-2">freed up</p>
       <p className="num mt-4 text-[13px] text-muted">

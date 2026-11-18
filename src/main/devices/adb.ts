@@ -2,6 +2,7 @@ import os from 'node:os'
 import path from 'node:path'
 import type { AndroidDevice, CleanResult, InstalledApp, ScanCategory, ScanItem } from '../../shared/types'
 import { exists } from '../fsutil'
+import { cachedApkMeta } from './apk'
 import { run } from '../shell'
 
 let resolved: string | null | undefined
@@ -140,17 +141,41 @@ export async function scanAndroid(serial: string, deep = false): Promise<ScanCat
   if (cacheTotal > 0) {
     const names = JSON.parse(/Package Names:\s*(\[.*\])/.exec(disk)?.[1] ?? '[]') as string[]
     const sizes = JSON.parse(/Cache Sizes:\s*(\[.*\])/.exec(disk)?.[1] ?? '[]') as number[]
-    const top = names
+    // Android 14+ can clear one app's cache; older versions only clear all of them at once.
+    const perApp = /cache-only/.test(await sh(serial, 'pm help 2>&1; cmd package help 2>&1', 30_000).catch(() => ''))
+    const labels = await cachedApkMeta()
+    const MIN = 1024 * 1024
+    const ranked = names
       .map((n, i) => ({ n, s: sizes[i] ?? 0 }))
-      .sort((a, b) => b.s - a.s)
-      .slice(0, 6)
       .filter((x) => x.s > 0)
-    const items: ScanItem[] = [{ id: 'all', label: 'All installed apps', detail: top.length ? `Largest: ${top.slice(0, 3).map((t) => t.n.split('.').slice(-1)[0]).join(', ')}` : undefined, bytes: cacheTotal, count: names.length }]
-    plan.set('app-cache:all', { category: 'app-cache', shell: ['pm trim-caches 999999M'] })
+      .sort((a, b) => b.s - a.s)
+    const big = ranked.filter((x) => x.s >= MIN)
+    const small = ranked.filter((x) => x.s < MIN)
+    const items: ScanItem[] = big.map((x) => ({
+      id: x.n,
+      label: labels.get(x.n)?.label ?? friendly(x.n),
+      detail: x.n,
+      icon: labels.get(x.n)?.icon ?? undefined,
+      bytes: x.s,
+      count: 1
+    }))
+    const smallBytes = small.reduce((s, x) => s + x.s, 0)
+    // Android's total also counts system caches not attributed to a package.
+    const unattributed = Math.max(0, cacheTotal - ranked.reduce((s, x) => s + x.s, 0))
+    if (smallBytes + unattributed > 0)
+      items.push({ id: '__rest', label: 'Smaller caches', detail: `${small.length} apps under 1 MB${unattributed ? ' and system caches' : ''}`, bytes: smallBytes + unattributed, count: 1 })
+
+    const trim = 'pm trim-caches 999999M'
+    for (const it of items) {
+      const pkgs = it.id === '__rest' ? small.map((x) => x.n) : [it.id]
+      plan.set(`app-cache:${it.id}`, { category: 'app-cache', shell: perApp && it.id !== '__rest' ? pkgs.map((p) => `pm clear --cache-only ${p}`) : [trim] })
+    }
     cats.push({
       id: 'app-cache',
       name: 'App caches',
-      description: 'Temporary data every app keeps to load faster. Android asks apps to rebuild it as needed. Sizes are Android’s latest estimate.',
+      atomic: !perApp,
+      note: perApp ? undefined : 'Android 11 clears app caches all at once — picking single apps needs Android 14 or newer. Per-app picks still work for shared-storage caches below.',
+      description: 'Temporary data apps keep to load faster. Android rebuilds it as needed. Sizes are Android’s latest estimate.',
       group: 'system',
       safety: 'safe',
       requiresAdmin: false,
@@ -177,13 +202,14 @@ export async function scanAndroid(serial: string, deep = false): Promise<ScanCat
 
   // Deep clean: each app's cache on shared storage, measured per app.
   if (deep) {
+    const extLabels = await cachedApkMeta()
     const out = await sh(serial, 'du -sk /sdcard/Android/data/*/cache /sdcard/Android/media/*/cache 2>/dev/null; true', 90_000).catch(() => '')
     const items: ScanItem[] = []
     for (const line of out.split(/\r?\n/)) {
       const m = /^(\d+)\s+(\/sdcard\/Android\/(?:data|media)\/([^/]+)\/cache)$/.exec(line.trim())
       if (!m || +m[1] < 64) continue
       const id = `ext:${m[2]}`
-      items.push({ id, label: friendly(m[3]), detail: m[3], bytes: +m[1] * 1024, count: 1 })
+      items.push({ id, label: extLabels.get(m[3])?.label ?? friendly(m[3]), detail: m[3], icon: extLabels.get(m[3])?.icon ?? undefined, bytes: +m[1] * 1024, count: 1 })
       plan.set(`ext-cache:${id}`, { category: 'ext-cache', shell: [`rm -rf ${q(m[2])}/* ${q(m[2])}/.[!.]*`] })
     }
     if (items.length)
@@ -235,7 +261,15 @@ async function freeBytes(serial: string): Promise<number> {
 export async function cleanAndroid(serial: string, selection: Record<string, string[]>, onProgress: (done: number, total: number, label: string) => void): Promise<CleanResult> {
   const started = Date.now()
   const plan = serialScan.get(serial) ?? new Map()
-  const jobs = Object.entries(selection).flatMap(([cat, ids]) => ids.map((id) => plan.get(`${cat}:${id}`)).filter(Boolean)) as { category: string; shell: string[] }[]
+  const all = Object.entries(selection).flatMap(([cat, ids]) => ids.map((id) => plan.get(`${cat}:${id}`)).filter(Boolean)) as { category: string; shell: string[] }[]
+  // Several items can map to the same command (e.g. a whole-phone cache trim): run it once.
+  const seen = new Set<string>()
+  const jobs = all.filter((j) => {
+    const key = j.shell.join('\n')
+    if (seen.has(key)) return false
+    seen.add(key)
+    return true
+  })
   const before = await freeBytes(serial)
   let done = 0
   let skipped = 0
