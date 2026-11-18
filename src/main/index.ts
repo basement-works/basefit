@@ -13,6 +13,7 @@ import { apkMeta } from './devices/apk'
 import { androidInfo } from './devices/info'
 import { analyzeDrive } from './storage'
 import { appDetail, appIcon, appIcons, clearAppCache, forceUninstall, isGone, leftovers, listPcApps, removeLeftovers, resetStoreApp, uninstall } from './apps'
+import { cancelDamage, cancelLost, checkDrive, findLost, fixHidden, launchWinfr, listBin, listShadows, repairDamaged, repairWindows, restoreBin, restoreLost, scanDamaged, scanHidden, winfrInstalled } from './recovery'
 import { check as checkUpdate, download as downloadUpdate, initUpdater, install as installUpdate, updateState } from './updater'
 
 let win: BrowserWindow | null = null
@@ -171,6 +172,22 @@ function registerIpc() {
     return bin ? apkMeta(bin, serial, pkg, version).catch(() => ({ label: null, icon: null })) : { label: null, icon: null }
   })
   ipcMain.handle('apps:androidAction', (_e, serial: string, pkg: string, action: 'cache' | 'data' | 'uninstall') => androidAppAction(serial, pkg, action))
+
+  ipcMain.handle('recovery:bin', () => listBin())
+  ipcMain.handle('recovery:restoreBin', (_e, ids: string[]) => restoreBin(ids))
+  ipcMain.handle('recovery:shadows', () => listShadows())
+  ipcMain.handle('recovery:findLost', (_e, folder: string) => findLost(folder, (p) => send('recovery:progress', p)))
+  ipcMain.handle('recovery:cancelLost', () => cancelLost())
+  ipcMain.handle('recovery:restoreLost', (_e, files: { device: string; rel: string }[], toFolder?: string | null) => restoreLost(files, toFolder))
+  ipcMain.handle('recovery:scanDamaged', (_e, folder: string) => scanDamaged(folder, (p) => send('recovery:progress', p)))
+  ipcMain.handle('recovery:cancelDamaged', () => cancelDamage())
+  ipcMain.handle('recovery:repairDamaged', (_e, items: { path: string; fix: 'rename' | 'patch'; realExt?: string }[]) => repairDamaged(items))
+  ipcMain.handle('recovery:checkDrive', (_e, letter: string, mode: 'scan' | 'repair') => checkDrive(letter, mode))
+  ipcMain.handle('recovery:scanHidden', (_e, letter: string) => scanHidden(letter))
+  ipcMain.handle('recovery:fixHidden', (_e, letter: string, picks: { path: string; action: 'unhide' | 'delete' }[]) => fixHidden(letter, picks))
+  ipcMain.handle('recovery:repairWindows', (_e, mode: 'scan' | 'repair') => repairWindows(mode))
+  ipcMain.handle('recovery:winfrInstalled', () => winfrInstalled())
+  ipcMain.handle('recovery:launchWinfr', (_e, source: string, dest: string, mode: 'regular' | 'extensive', filters: string[]) => launchWinfr(source, dest, mode, filters))
 }
 
 app.whenReady().then(async () => {

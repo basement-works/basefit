@@ -242,3 +242,75 @@ export interface UpdateState {
   error?: string
   checkedAt?: number
 }
+
+/* ---------- Recovery (experimental) ---------- */
+
+export interface BinItem {
+  /** Full path of the $R… payload inside $Recycle.Bin — the restore handle. */
+  id: string
+  name: string
+  original: string
+  bytes: number
+  deletedAt: number
+  isDir: boolean
+}
+
+export interface ShadowCopy {
+  device: string
+  drive: string
+  createdAt: number
+}
+
+export interface LostFile {
+  /** Path relative to the drive root, e.g. Users\me\Documents\a.docx */
+  rel: string
+  original: string
+  bytes: number
+  modifiedAt: number
+  device: string
+  snapshotAt: number
+  /** missing: gone now; emptied: exists now but is empty while the snapshot copy isn't */
+  state: 'missing' | 'emptied'
+}
+
+export type DamageKind = 'empty' | 'zeroed' | 'mismatch' | 'truncated' | 'unknown' | 'unreadable'
+
+export interface DamagedFile {
+  path: string
+  name: string
+  bytes: number
+  problem: DamageKind
+  detail: string
+  /** rename: give it the extension its content really has; patch: write a repaired copy */
+  fix: 'rename' | 'patch' | null
+  realExt?: string
+}
+
+export interface DamageScanProgress {
+  scanned: number
+  found: number
+  current: string
+}
+
+export interface HiddenItem {
+  path: string
+  name: string
+  isDir: boolean
+  kind: 'hidden' | 'shortcut' | 'script' | 'autorun' | 'fragments'
+  action: 'unhide' | 'delete'
+  detail: string
+}
+
+export interface RepairOutcome {
+  ok: boolean
+  /** 'declined' when the UAC prompt was refused */
+  state: 'clean' | 'fixed' | 'problems' | 'scheduled' | 'failed' | 'declined'
+  summary: string
+  output: string
+}
+
+export interface RecoveryResult {
+  done: number
+  failed: { path: string; reason: string }[]
+  written?: string[]
+}

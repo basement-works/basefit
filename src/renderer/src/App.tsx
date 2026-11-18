@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { CleaningOverlay } from '@/components/CleaningOverlay'
-import { LayoutGrid, Sparkles, PieChart, FolderGit2, Smartphone, Settings2, ShieldCheck, ShieldAlert, Gauge, Package } from 'lucide-react'
+import { LayoutGrid, Sparkles, PieChart, FolderGit2, Smartphone, Settings2, ShieldCheck, ShieldAlert, Gauge, Package, LifeBuoy } from 'lucide-react'
 import { useApp, type View } from '@/lib/store'
 import { cx } from '@/lib/format'
 import Overview from '@/views/Overview'
@@ -11,6 +11,7 @@ import Devices from '@/views/Devices'
 import SettingsView from '@/views/Settings'
 import Storage from '@/views/Storage'
 import Apps from '@/views/Apps'
+import Recovery from '@/views/Recovery'
 import { Dot } from '@/components/ui'
 import { Wordmark } from '@/components/Logo'
 import Tour from '@/components/Tour'
@@ -25,7 +26,20 @@ const NAV: { id: View; label: string; icon: typeof LayoutGrid }[] = [
   { id: 'apps', label: 'Apps', icon: Package },
   { id: 'lens', label: 'Space Lens', icon: PieChart },
   { id: 'projects', label: 'Projects', icon: FolderGit2 },
-  { id: 'devices', label: 'Devices', icon: Smartphone }
+  { id: 'devices', label: 'Devices', icon: Smartphone },
+  { id: 'recovery', label: 'Recovery', icon: LifeBuoy }
+]
+
+const PAGES: [View, () => React.JSX.Element | null][] = [
+  ['overview', Overview],
+  ['storage', Storage],
+  ['clean', Clean],
+  ['apps', Apps],
+  ['lens', SpaceLens],
+  ['projects', Projects],
+  ['devices', Devices],
+  ['recovery', Recovery],
+  ['settings', SettingsView]
 ]
 
 function useTheme() {
@@ -55,7 +69,13 @@ function useHash() {
 export default function App() {
   // Design preview of the cleaning overlay (no files are touched): open with #preview-cleaning
   const hash = useHash()
-  const { view, go, load, info, phase, deviceCount } = useApp()
+  const { view, go, load, info, phase, deviceCount, recoveryJobs } = useApp()
+  // Every page stays mounted once opened (just hidden), so scans, repairs and results
+  // keep going while you look at another page.
+  const [visited, setVisited] = useState<Set<View>>(() => new Set([view]))
+  useEffect(() => {
+    setVisited((v) => (v.has(view) ? v : new Set(v).add(view)))
+  }, [view])
   useTheme()
   useEffect(() => {
     load()
@@ -98,6 +118,8 @@ export default function App() {
               >
                 <Icon size={16} strokeWidth={1.6} className={active ? 'text-ink' : 'text-muted'} />
                 <span className="flex-1">{n.label}</span>
+                {n.id === 'recovery' && recoveryJobs.length > 0 && <Dot />}
+                {n.id === 'recovery' && <span className="rounded px-1 text-[10px] font-semibold tracking-wide text-amber uppercase ring-1 ring-amber/40">Beta</span>}
                 {n.id === 'clean' && phase === 'scanning' && <Dot />}
                 {n.id === 'clean' && phase === 'cleaning' && <Dot />}
                 {n.id === 'devices' && deviceCount > 0 && (
@@ -135,16 +157,13 @@ export default function App() {
           )}
         </div>
       </aside>
-      <main key={view} className="page-in min-w-0 flex-1">
-        {view === 'overview' && <Overview />}
-        {view === 'storage' && <Storage />}
-        {view === 'clean' && <Clean />}
-        {view === 'apps' && <Apps />}
-        {view === 'lens' && <SpaceLens />}
-        {view === 'projects' && <Projects />}
-        {view === 'devices' && <Devices />}
-        {view === 'settings' && <SettingsView />}
-      </main>
+      {PAGES.map(([id, Page]) =>
+        visited.has(id) || view === id ? (
+          <main key={id} hidden={view !== id} className="page-in min-w-0 flex-1">
+            <Page />
+          </main>
+        ) : null
+      )}
     </div>
   )
 }

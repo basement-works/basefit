@@ -3,12 +3,14 @@ import type { CleanProgress, CleanResult, Drive, ScanCategory, Settings, SystemI
 import { api } from './api'
 import { defaultSelection, type Selection } from '@/components/Results'
 
-export type View = 'overview' | 'storage' | 'clean' | 'apps' | 'lens' | 'projects' | 'devices' | 'settings'
+export type View = 'overview' | 'storage' | 'clean' | 'apps' | 'lens' | 'projects' | 'devices' | 'recovery' | 'settings'
 
 interface AppState {
   view: View
   go: (v: View, lensPath?: string) => void
   lensStart: string | null
+  /** Bumps on every go('lens', path), so a mounted Space Lens reopens even the same path. */
+  lensReq: number
   info: SystemInfo | null
   settings: Settings | null
   drives: Drive[]
@@ -20,6 +22,9 @@ interface AppState {
   tour: boolean
   update: UpdateState | null
   setTour: (v: boolean) => void
+  /** Recovery jobs in flight (scans, repairs) — drives the sidebar dot. */
+  recoveryJobs: string[]
+  setRecoveryJob: (id: string, on: boolean) => void
 
   // PC clean flow lives in the store so it survives switching tabs.
   phase: 'idle' | 'scanning' | 'results' | 'cleaning' | 'done'
@@ -39,7 +44,8 @@ interface AppState {
 export const useApp = create<AppState>((set, get) => ({
   view: 'overview',
   lensStart: null,
-  go: (view, lensPath) => set({ view, lensStart: lensPath ?? get().lensStart }),
+  lensReq: 0,
+  go: (view, lensPath) => set(lensPath ? { view, lensStart: lensPath, lensReq: get().lensReq + 1 } : { view }),
   info: null,
   settings: null,
   drives: [],
@@ -64,6 +70,8 @@ export const useApp = create<AppState>((set, get) => ({
   tour: false,
   update: null,
   setTour: (tour) => set({ tour }),
+  recoveryJobs: [],
+  setRecoveryJob: (id, on) => set((s) => ({ recoveryJobs: on ? [...new Set([...s.recoveryJobs, id])] : s.recoveryJobs.filter((x) => x !== id) })),
 
   phase: 'idle',
   scanning: [],

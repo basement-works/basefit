@@ -27,8 +27,12 @@ export default function Devices() {
 
   useEffect(() => {
     let alive = true
+    let last = 0
     const tick = async () => {
       if (busy.current) return
+      // The page stays mounted when hidden: poll gently then, just enough for the sidebar badge.
+      if (useApp.getState().view !== 'devices' && Date.now() - last < 20_000) return
+      last = Date.now()
       const s = await api.devices.snapshot().catch(() => null)
       if (!alive || !s) return
       setSnap(s)

@@ -228,9 +228,11 @@ export default function Apps() {
                     <button
                       key={a.id}
                       onClick={() => setSelected(a.id === selected ? null : a.id)}
-                      className={cx('flex w-full items-center gap-4 px-5 py-3.5 text-left transition-colors', i > 0 && 'border-t border-line', a.id === selected ? 'bg-accent-soft/50' : 'hover:bg-hover')}
+                      className={cx('flex w-full items-center gap-3.5 px-5 py-3 text-left transition-colors', i > 0 && 'border-t border-line', a.id === selected ? 'bg-accent-soft/50' : 'hover:bg-hover')}
                     >
-                      <AppIcon app={a} url={icons[a.id] ?? phoneIcons[a.id]} size={34} />
+                      <span className="grid size-8 shrink-0 place-items-center">
+                        <AppIcon app={a} url={icons[a.id] ?? phoneIcons[a.id]} size={24} />
+                      </span>
                       <div className="min-w-0 flex-1">
                         <div className="truncate text-[13.5px] font-medium">{a.name}</div>
                         <div className="truncate text-[12px] text-muted">{[a.publisher, a.version && `v${a.version}`].filter(Boolean).join(' · ') || '—'}</div>
@@ -294,7 +296,7 @@ function Segmented<T extends string>({ value, onChange, options }: { value: T; o
 }
 
 function AppIcon({ app, url, size = 32 }: { app: InstalledApp; url?: string | null; size?: number }) {
-  if (url) return <img src={url} alt="" width={size} height={size} className="shrink-0 rounded-md" style={{ width: size, height: size }} />
+  if (url) return <img src={url} alt="" width={size} height={size} className="shrink-0 rounded-md object-contain" style={{ width: size, height: size }} />
   // Deterministic, quiet monogram tile when Windows has no icon to give us.
   const hue = [...app.name].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7)
   return (
