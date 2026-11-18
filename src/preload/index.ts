@@ -16,7 +16,15 @@ import type {
   StorageReport,
   InstalledApp,
   AppDetail,
-  AppFolder
+  AppFolder,
+  BinItem,
+  ShadowCopy,
+  LostFile,
+  DamagedFile,
+  DamageScanProgress,
+  HiddenItem,
+  RepairOutcome,
+  RecoveryResult
 } from '../shared/types'
 
 const on =
@@ -98,6 +106,25 @@ const api = {
     android: (serial: string, system: boolean): Promise<InstalledApp[]> => ipcRenderer.invoke('apps:android', serial, system),
     androidMeta: (serial: string, pkg: string, version: string): Promise<{ label: string | null; icon: string | null }> => ipcRenderer.invoke('apps:androidMeta', serial, pkg, version),
     androidAction: (serial: string, pkg: string, action: 'cache' | 'data' | 'uninstall'): Promise<{ ok: boolean; message: string }> => ipcRenderer.invoke('apps:androidAction', serial, pkg, action)
+  },
+  recovery: {
+    bin: (): Promise<BinItem[]> => ipcRenderer.invoke('recovery:bin'),
+    restoreBin: (ids: string[]): Promise<RecoveryResult> => ipcRenderer.invoke('recovery:restoreBin', ids),
+    shadows: (): Promise<{ admin: boolean; shadows: ShadowCopy[] }> => ipcRenderer.invoke('recovery:shadows'),
+    findLost: (folder: string): Promise<LostFile[]> => ipcRenderer.invoke('recovery:findLost', folder),
+    cancelLost: () => ipcRenderer.invoke('recovery:cancelLost'),
+    restoreLost: (files: { device: string; rel: string }[], toFolder?: string | null): Promise<RecoveryResult> => ipcRenderer.invoke('recovery:restoreLost', files, toFolder),
+    scanDamaged: (folder: string): Promise<DamagedFile[]> => ipcRenderer.invoke('recovery:scanDamaged', folder),
+    cancelDamaged: () => ipcRenderer.invoke('recovery:cancelDamaged'),
+    repairDamaged: (items: { path: string; fix: 'rename' | 'patch'; realExt?: string }[]): Promise<RecoveryResult> => ipcRenderer.invoke('recovery:repairDamaged', items),
+    checkDrive: (letter: string, mode: 'scan' | 'repair'): Promise<RepairOutcome> => ipcRenderer.invoke('recovery:checkDrive', letter, mode),
+    scanHidden: (letter: string): Promise<HiddenItem[]> => ipcRenderer.invoke('recovery:scanHidden', letter),
+    fixHidden: (letter: string, picks: { path: string; action: 'unhide' | 'delete' }[]): Promise<RecoveryResult> => ipcRenderer.invoke('recovery:fixHidden', letter, picks),
+    repairWindows: (mode: 'scan' | 'repair'): Promise<RepairOutcome> => ipcRenderer.invoke('recovery:repairWindows', mode),
+    winfrInstalled: (): Promise<boolean> => ipcRenderer.invoke('recovery:winfrInstalled'),
+    launchWinfr: (source: string, dest: string, mode: 'regular' | 'extensive', filters: string[]): Promise<{ ok: boolean; message: string }> =>
+      ipcRenderer.invoke('recovery:launchWinfr', source, dest, mode, filters),
+    onProgress: on<DamageScanProgress>('recovery:progress')
   }
 }
 

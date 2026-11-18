@@ -10,7 +10,7 @@ import { load, save } from '@/lib/cache'
 import { compact } from '@/lib/segments'
 
 export default function SpaceLens() {
-  const { drives, lensStart } = useApp()
+  const { drives, lensStart, lensReq } = useApp()
   const [dir, setDir] = useState<string | null>(lensStart)
   const [entries, setEntries] = useState<LensEntry[]>([])
   const [confirm, setConfirm] = useState<LensEntry | null>(null)
@@ -38,7 +38,8 @@ export default function SpaceLens() {
 
   useEffect(() => {
     if (lensStart) open(lensStart)
-  }, [lensStart, open])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lensReq, open])
 
   useEffect(() => {
     const off = api.lens.onUpdate((u) => {

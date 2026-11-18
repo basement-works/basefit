@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useRef, useMemo, useState } from 'react'
 import { ArrowRight, HardDrive, RefreshCw, Usb } from 'lucide-react'
 import type { StorageReport, StorageSegment } from '@shared/types'
 import { useApp } from '@/lib/store'
@@ -61,6 +61,16 @@ export default function Storage() {
     api.storage.analyze(current).then(accept)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [current])
+
+  // Pages stay mounted: when you come back (say, after a cleanup), quietly re-measure.
+  const active = useApp((s) => s.view === 'storage')
+  const wasActive = useRef(active)
+  useEffect(() => {
+    const back = active && !wasActive.current
+    wasActive.current = active
+    if (back && current && report?.done) api.storage.analyze(current).then(accept)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [active])
 
   const refresh = async () => {
     if (!current) return

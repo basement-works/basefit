@@ -23,6 +23,7 @@ const STEPS: Step[] = [
   { target: 'lens', view: 'lens', title: 'Space Lens', body: 'Browse any folder sorted by size to spot what’s big.' },
   { target: 'projects', view: 'projects', title: 'Projects', body: 'Frees node_modules, vendor and build folders from projects you’re not working on.' },
   { target: 'devices', view: 'devices', title: 'Devices', body: 'Clean an Android phone over USB or Wi‑Fi, or a USB drive and SD card.' },
+  { target: 'recovery', view: 'recovery', title: 'Recovery (beta)', body: 'Bring back deleted files, repair damaged photos and documents, and fix drives with errors or hidden files.' },
   { target: 'admin', title: 'Administrator access', body: 'Some system folders need it. Elevate restarts Basefit with those rights when you need them.' },
   { title: 'You’re all set', body: 'A scan is the easiest place to start. Nothing is removed until you confirm.' }
 ]
