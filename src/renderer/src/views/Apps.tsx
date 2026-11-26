@@ -3,7 +3,7 @@ import { Smartphone, Monitor, FolderOpen, Trash2, Eraser, RotateCcw, X, Package,
 import { CleaningOverlay } from '@/components/Results'
 import type { AndroidDevice, AppDetail, AppFolder, InstalledApp } from '@shared/types'
 import { api } from '@/lib/api'
-import { Button, Checkbox, Dialog, Dot, Empty, Indeterminate, Page, Switch, Tag, matches, rankColor } from '@/components/ui'
+import { Button, Checkbox, Dialog, Dot, Empty, Indeterminate, Page, Switch, Tag, matches, rankColor, Segmented } from '@/components/ui'
 import { ago, bytes, count, cx } from '@/lib/format'
 import { load as load_, save } from '@/lib/cache'
 
@@ -152,13 +152,13 @@ export default function Apps() {
           ))}
           <div className="ml-auto flex items-center gap-3">
             {source.kind === 'pc' ? (
-              <Segmented value={filter} onChange={setFilter} options={[['all', 'All'], ['win32', 'Desktop'], ['store', 'Store']]} />
+              <Segmented size="sm" label="App type" value={filter} onChange={setFilter} options={[['all', 'All'], ['win32', 'Desktop'], ['store', 'Store']]} />
             ) : (
               <label className="flex items-center gap-2 text-[13px] text-muted">
                 <Switch on={showSystem} onChange={setShowSystem} label="Show system apps" /> System apps
               </label>
             )}
-            <Segmented value={sort} onChange={setSort} options={source.kind === 'pc' ? [['size', 'Size'], ['name', 'Name'], ['recent', 'Newest']] : [['size', 'Size'], ['name', 'Name']]} />
+            <Segmented size="sm" label="Sort by" value={sort} onChange={setSort} options={source.kind === 'pc' ? [['size', 'Size'], ['name', 'Name'], ['recent', 'Newest']] : [['size', 'Size'], ['name', 'Name']]} />
           </div>
         </div>
 
@@ -174,7 +174,7 @@ export default function Apps() {
                 <p className="num text-[12.5px] text-muted">
                   {count(shown.length, 'app')} · {bytes(totalSize)}
                 </p>
-                <Segmented value={layout} onChange={setLayoutPersist} options={[['grid', 'Grid'], ['list', 'List']]} />
+                <Segmented size="sm" label="Layout" value={layout} onChange={setLayoutPersist} options={[['grid', 'Grid'], ['list', 'List']]} />
               </div>
 
               {!shown.length && (
@@ -261,7 +261,7 @@ export default function Apps() {
         )}
       </div>
       {toast && (
-        <div className="rise fixed bottom-6 left-1/2 z-40 flex -translate-x-1/2 items-center gap-2 rounded-xl bg-ink px-4 py-2.5 text-[13px] text-bg shadow-soft">
+        <div role="status" className="toast fixed bottom-6 left-1/2 z-40 flex -translate-x-1/2 items-center gap-2 rounded-xl bg-ink px-4 py-2.5 text-[13px] text-bg shadow-soft">
           <Check size={15} /> {toast}
         </div>
       )}
@@ -280,18 +280,6 @@ function SourcePill({ active, onClick, icon, label }: { active: boolean; onClick
       <span className={active ? 'text-accent' : 'text-muted'}>{icon}</span>
       {label}
     </button>
-  )
-}
-
-function Segmented<T extends string>({ value, onChange, options }: { value: T; onChange: (v: T) => void; options: [T, string][] }) {
-  return (
-    <div role="radiogroup" className="inline-flex rounded-lg bg-sunken p-0.5">
-      {options.map(([v, l]) => (
-        <button key={v} role="radio" aria-checked={v === value} onClick={() => onChange(v)} className={cx('h-8 rounded-md px-3 text-[12.5px] transition-colors', v === value ? 'bg-raised font-medium text-ink shadow-[0_1px_2px_rgb(0_0_0/0.08)]' : 'text-muted hover:text-ink')}>
-          {l}
-        </button>
-      ))}
-    </div>
   )
 }
 

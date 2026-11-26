@@ -131,7 +131,7 @@ export default function Tour() {
         <div className="mt-5 flex items-center justify-between">
           <div className="flex gap-1.5" aria-hidden>
             {steps.map((_, n) => (
-              <span key={n} className={cx('h-1.5 rounded-full transition-all duration-300', n === i ? 'w-4 bg-accent' : 'w-1.5 bg-line-strong')} />
+              <span key={n} className={cx('h-1.5 rounded-full transition-[width,background-color] duration-300 ease-out', n === i ? 'w-4 bg-accent' : 'w-1.5 bg-line-strong')} />
             ))}
           </div>
           <div className="flex gap-1.5">

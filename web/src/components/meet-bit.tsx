@@ -44,7 +44,7 @@ export function MeetBit() {
               aria-checked={on}
               tabIndex={on ? 0 : -1}
               onClick={() => setMood(m)}
-              className="relative rounded-full px-3.5 py-2 text-[13px] font-medium transition-[color,background-color,transform] duration-200 active:scale-[0.97] sm:px-4"
+              className="relative rounded-full px-3.5 py-2 text-[13px] font-medium transition-[color,background-color,scale] duration-200 ease-out active:scale-[0.97] sm:px-4"
               style={{ background: on ? "var(--ink)" : "transparent", color: on ? "var(--bg)" : "var(--muted)" }}
             >
               {label}

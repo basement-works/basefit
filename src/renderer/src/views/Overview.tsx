@@ -92,7 +92,7 @@ function DriveGauge({ d, onOpen }: { d: Drive; onOpen: () => void }) {
   const h = health(used, d.total)
   const color = h.tone === 'red' ? 'var(--red)' : h.tone === 'amber' ? 'var(--amber)' : 'var(--ok)'
   return (
-    <button onClick={onOpen} className="group flex items-center gap-5 rounded-2xl border border-line bg-raised p-5 text-left transition-shadow hover:shadow-soft">
+    <button onClick={onOpen} className="press-sm group flex items-center gap-5 rounded-2xl border border-line bg-raised p-5 text-left hover:shadow-soft">
       <Gauge value={d.total ? used / d.total : 0} color={color} size={100} thickness={6}>
         <div className="leading-none">
           <div className="num text-[19px] font-semibold tracking-[-0.02em]">
