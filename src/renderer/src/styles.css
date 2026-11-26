@@ -91,6 +91,15 @@
   --color-active: var(--active);
   --font-mono: 'Plus Jakarta Sans Variable', 'Segoe UI', system-ui, sans-serif;
   --shadow-soft: var(--shadow);
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+}
+
+/* Motion: strong curves. Entrances start fast and settle; on-screen moves ease both ways. */
+:root {
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
 }
 
 html,
@@ -178,7 +187,7 @@ select:focus-visible {
   }
 }
 .rise {
-  animation: rise 260ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  animation: rise 280ms var(--ease-out) both;
 }
 
 @keyframes sweep {
@@ -206,14 +215,6 @@ select:focus-visible {
   animation: breathe 1.6s ease-in-out infinite;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 1ms !important;
-    transition-duration: 1ms !important;
-  }
-}
 
 /* Storage palette: muted, distinguishable, same weight in both themes */
 :root {
@@ -282,7 +283,7 @@ body {
 @keyframes page-in {
   from {
     opacity: 0;
-    transform: translateY(4px);
+    transform: translateY(3px);
   }
   to {
     opacity: 1;
@@ -290,24 +291,22 @@ body {
   }
 }
 .page-in {
-  animation: page-in 320ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  animation: page-in 180ms var(--ease-out) both;
 }
 
 .stagger > * {
-  animation: rise 440ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  animation: rise 360ms var(--ease-out) both;
 }
-.stagger > *:nth-child(2) { animation-delay: 22ms; }
-.stagger > *:nth-child(3) { animation-delay: 44ms; }
-.stagger > *:nth-child(4) { animation-delay: 66ms; }
-.stagger > *:nth-child(5) { animation-delay: 88ms; }
+.stagger > *:nth-child(2) { animation-delay: 30ms; }
+.stagger > *:nth-child(3) { animation-delay: 55ms; }
+.stagger > *:nth-child(4) { animation-delay: 75ms; }
+.stagger > *:nth-child(5) { animation-delay: 95ms; }
 .stagger > *:nth-child(6) { animation-delay: 110ms; }
-.stagger > *:nth-child(7) { animation-delay: 132ms; }
-.stagger > *:nth-child(8) { animation-delay: 154ms; }
-.stagger > *:nth-child(9) { animation-delay: 176ms; }
-.stagger > *:nth-child(10) { animation-delay: 198ms; }
-.stagger > *:nth-child(11) { animation-delay: 220ms; }
-.stagger > *:nth-child(12) { animation-delay: 242ms; }
-.stagger > *:nth-child(n + 13) { animation-delay: 264ms; }
+.stagger > *:nth-child(7) { animation-delay: 125ms; }
+.stagger > *:nth-child(8) { animation-delay: 140ms; }
+.stagger > *:nth-child(9) { animation-delay: 150ms; }
+.stagger > *:nth-child(10) { animation-delay: 160ms; }
+.stagger > *:nth-child(n + 11) { animation-delay: 170ms; }
 
 @keyframes grow {
   from {
@@ -319,7 +318,7 @@ body {
 }
 .grow {
   transform-origin: left center;
-  animation: grow 900ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  animation: grow 900ms var(--ease-out) both;
 }
 
 @keyframes overlay-in {
@@ -333,8 +332,14 @@ body {
 .overlay-in {
   animation: overlay-in 260ms ease-out both;
 }
+@keyframes settle {
+  from {
+    opacity: 0;
+    transform: scale(0.97) translateY(6px);
+  }
+}
 .overlay-in > div {
-  animation: rise 520ms 60ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  animation: settle 420ms 60ms var(--ease-out) both;
 }
 
 @keyframes fade-swap {
@@ -348,7 +353,7 @@ body {
   }
 }
 .fade-swap {
-  animation: fade-swap 260ms ease-out both;
+  animation: fade-swap 240ms var(--ease-out) both;
 }
 
 /* Cleaning illustration */
@@ -577,4 +582,131 @@ img {
 :root {
   --track: color-mix(in oklab, var(--ink) 9%, transparent);
   --rest: color-mix(in oklab, var(--ink) 30%, transparent);
+}
+
+/* ---------- Dialogs ---------- */
+/* Enter: backdrop fades, panel settles from 96% (never from nothing). Exit is quicker. */
+.dialog-backdrop {
+  transition: opacity 200ms ease;
+}
+.dialog-panel {
+  transform-origin: center;
+  transition:
+    opacity 220ms var(--ease-out),
+    transform 260ms var(--ease-out);
+}
+@starting-style {
+  .dialog-backdrop {
+    opacity: 0;
+  }
+  .dialog-panel {
+    opacity: 0;
+    transform: scale(0.96) translateY(4px);
+  }
+}
+.dialog-backdrop[data-closing] {
+  opacity: 0;
+  transition-duration: 150ms;
+}
+.dialog-backdrop[data-closing] .dialog-panel {
+  opacity: 0;
+  transform: scale(0.97);
+  transition-duration: 150ms;
+}
+
+/* Toasts rise in from just below. */
+.toast {
+  transition:
+    opacity 300ms ease,
+    transform 400ms var(--ease-out);
+}
+@starting-style {
+  .toast {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+/* ---------- Reduced motion ---------- */
+/* Fewer, gentler animations — not none. Fades that explain a change stay; movement goes. */
+@media (prefers-reduced-motion: reduce) {
+  @keyframes rm-fade {
+    from {
+      opacity: 0;
+    }
+  }
+  .rise,
+  .page-in,
+  .stagger > *,
+  .fade-swap,
+  .overlay-in > div {
+    animation: rm-fade 200ms ease both;
+  }
+  .grow {
+    animation: none;
+  }
+  /* Progress stays visible, but pulses in place instead of sweeping. */
+  .indeterminate {
+    left: 0;
+    width: 100%;
+    animation: breathe 1.6s ease-in-out infinite;
+  }
+  .spin-slow,
+  .spin-rev,
+  .flow,
+  .scanline,
+  .cell,
+  .sheen,
+  .bit-bob,
+  .bit-hop,
+  .bit-shadow,
+  .bit-blink,
+  .bit-drop {
+    animation: none;
+  }
+  .dialog-panel,
+  .toast {
+    transition: opacity 200ms ease;
+  }
+  @starting-style {
+    .dialog-panel {
+      transform: none;
+    }
+    .toast {
+      transform: none;
+    }
+  }
+  .dialog-backdrop[data-closing] .dialog-panel {
+    transform: none;
+  }
+  .press:active,
+  .press-sm:active {
+    transform: none !important;
+  }
+}
+
+/* Checkbox marks settle in. */
+@keyframes check-in {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+.check-in {
+  animation: check-in 180ms var(--ease-out) both;
+}
+
+/* ---------- Press feedback ---------- */
+/* Anything pressable gives way a little under the pointer, then springs back fast. */
+.press,
+.press-sm {
+  transition-property: transform, background-color, border-color, color, box-shadow, opacity;
+  transition-duration: 160ms;
+  transition-timing-function: var(--ease-out);
+}
+.press:active {
+  transform: scale(0.97);
+}
+.press-sm:active {
+  transform: scale(0.99);
 }

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from 'react'
 import { Check, Minus, Search, X } from 'lucide-react'
 import { bytesParts, cx } from '@/lib/format'
 
@@ -15,7 +15,7 @@ export function Button({
     <button
       {...rest}
       className={cx(
-        'inline-flex items-center justify-center gap-2 rounded-lg font-medium whitespace-nowrap transition-[background,color,border,box-shadow,transform] duration-150 active:translate-y-px disabled:pointer-events-none disabled:opacity-45',
+        'press inline-flex items-center justify-center gap-2 rounded-lg font-medium whitespace-nowrap disabled:pointer-events-none disabled:opacity-45',
         size === 'sm' && 'h-8 px-3 text-[13px]',
         size === 'md' && 'h-9 px-4 text-[13.5px]',
         size === 'lg' && 'h-10 px-5 text-[14px]',
@@ -43,12 +43,13 @@ export function Checkbox({ state, onChange, label }: { state: boolean | 'mixed';
         onChange(state !== true)
       }}
       className={cx(
-        'grid size-[18px] shrink-0 place-items-center rounded-[5px] border transition-colors',
+        'grid size-[18px] shrink-0 place-items-center rounded-[5px] border transition-[background-color,border-color,scale] duration-150 ease-out active:scale-[0.9]',
         on ? 'border-accent bg-accent text-accent-ink' : 'border-line-strong bg-raised hover:border-muted'
       )}
     >
-      {state === true && <Check size={12} strokeWidth={3} />}
-      {state === 'mixed' && <Minus size={12} strokeWidth={3} />}
+      {/* The mark settles in from slightly smaller — a check never appears from nothing. */}
+      {state === true && <Check key="c" size={12} strokeWidth={3} className="check-in" />}
+      {state === 'mixed' && <Minus key="m" size={12} strokeWidth={3} className="check-in" />}
     </button>
   )
 }
@@ -192,10 +193,101 @@ export function Switch({ on, onChange, label }: { on: boolean; onChange: (v: boo
       aria-checked={on}
       aria-label={label}
       onClick={() => onChange(!on)}
-      className={cx('relative h-[22px] w-[38px] shrink-0 rounded-full transition-colors', on ? 'bg-accent' : 'bg-line-strong')}
+      className={cx('group relative h-[22px] w-[38px] shrink-0 rounded-full transition-colors duration-200', on ? 'bg-accent' : 'bg-line-strong')}
     >
-      <span className={cx('absolute top-[3px] left-[3px] size-4 rounded-full bg-white shadow-sm transition-transform duration-200', on && 'translate-x-4')} />
+      {/* The thumb stretches while pressed and keeps its far edge put — it feels like it's being pulled. */}
+      <span
+        className={cx(
+          'absolute top-[3px] left-[3px] h-4 w-4 rounded-full bg-white shadow-[0_1px_2px_rgb(0_0_0/0.18)] transition-[translate,width] duration-200 ease-out group-active:w-5',
+          on && 'translate-x-4 group-active:translate-x-3'
+        )}
+      />
     </button>
+  )
+}
+
+/**
+ * Segmented control. The active pill is a second, clipped copy of the options: moving the
+ * clip glides the pill and swaps both colours in one motion, with no crossfade seam.
+ */
+export function Segmented<T extends string | number>({
+  value,
+  options,
+  onChange,
+  size = 'md',
+  label
+}: {
+  value: T
+  options: [T, string][]
+  onChange: (v: T) => void
+  size?: 'sm' | 'md'
+  label?: string
+}) {
+  const wrap = useRef<HTMLDivElement>(null)
+  const [clip, setClip] = useState<string | null>(null)
+  const index = Math.max(0, options.findIndex(([v]) => v === value))
+
+  useLayoutEffect(() => {
+    const el = wrap.current
+    if (!el) return
+    const measure = () => {
+      const btn = el.querySelectorAll<HTMLElement>('[data-seg]')[index]
+      if (!btn) return
+      const left = btn.offsetLeft
+      const right = el.clientWidth - left - btn.offsetWidth
+      setClip(`inset(2px ${right}px 2px ${left}px round 6px)`)
+    }
+    measure()
+    const ro = new ResizeObserver(measure)
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [index, options.length])
+
+  const pad = size === 'sm' ? 'h-8 px-3 text-[12.5px]' : 'h-8 px-3 text-[13px]'
+  const move = (step: number) => {
+    const next = options[(index + step + options.length) % options.length]
+    onChange(next[0])
+    requestAnimationFrame(() => wrap.current?.querySelectorAll<HTMLElement>('[data-seg]')[(index + step + options.length) % options.length]?.focus())
+  }
+
+  return (
+    <div
+      ref={wrap}
+      role="radiogroup"
+      aria-label={label}
+      className="relative inline-flex rounded-lg bg-sunken p-0.5"
+      onKeyDown={(e) => {
+        if (e.key === 'ArrowRight' || e.key === 'ArrowDown') (e.preventDefault(), move(1))
+        if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') (e.preventDefault(), move(-1))
+      }}
+    >
+      {options.map(([v, l], i) => (
+        <button
+          key={String(v)}
+          data-seg
+          role="radio"
+          aria-checked={i === index}
+          tabIndex={i === index ? 0 : -1}
+          onClick={() => onChange(v)}
+          className={cx('relative shrink-0 rounded-md font-medium whitespace-nowrap text-muted transition-colors duration-150 hover:text-ink', pad)}
+        >
+          {l}
+        </button>
+      ))}
+      {/* The active layer: identical layout, clipped to the selected option. */}
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-0 inline-flex p-0.5"
+        style={{ clipPath: clip ?? 'inset(50%)', transition: clip ? 'clip-path 240ms var(--ease-out)' : undefined }}
+      >
+        <span className="absolute inset-0.5 rounded-md bg-raised shadow-[0_1px_2px_rgb(0_0_0/0.1)]" />
+        {options.map(([v, l]) => (
+          <span key={String(v)} className={cx('relative grid shrink-0 place-items-center font-medium whitespace-nowrap text-ink', pad)}>
+            {l}
+          </span>
+        ))}
+      </div>
+    </div>
   )
 }
 
@@ -301,17 +393,50 @@ export function Page({
 }
 
 export function Dialog({ open, onClose, children }: { open: boolean; onClose: () => void; children: ReactNode }) {
+  // Stay mounted through a short exit; show the last content so it doesn't blank mid-fade.
+  const [mounted, setMounted] = useState(open)
+  const [closing, setClosing] = useState(false)
+  const last = useRef(children)
+  if (open) last.current = children
+  // Remember who opened the dialog before an autoFocus inside it steals focus, and hand it back on close.
+  const returnFocus = useRef<HTMLElement | null>(null)
+  const wasOpen = useRef(false)
+  if (open && !wasOpen.current && typeof document !== 'undefined') returnFocus.current = document.activeElement as HTMLElement | null
+  wasOpen.current = open
+
+  useEffect(() => {
+    if (open) {
+      setMounted(true)
+      setClosing(false)
+      return
+    }
+    if (!mounted) return
+    setClosing(true)
+    const t = setTimeout(() => {
+      setMounted(false)
+      setClosing(false)
+      returnFocus.current?.focus?.()
+    }, 150)
+    return () => clearTimeout(t)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open])
+
   useEffect(() => {
     if (!open) return
     const h = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
     window.addEventListener('keydown', h)
     return () => window.removeEventListener('keydown', h)
   }, [open, onClose])
-  if (!open) return null
+
+  if (!mounted && !open) return null
   return (
-    <div className="fixed inset-0 z-50 grid place-items-center bg-[rgb(20_20_18/0.28)] p-6 backdrop-blur-[2px]" onMouseDown={onClose}>
-      <div role="dialog" aria-modal className="rise w-full max-w-[440px] rounded-2xl border border-line bg-raised p-6 shadow-soft" onMouseDown={(e) => e.stopPropagation()}>
-        {children}
+    <div
+      className="dialog-backdrop fixed inset-0 z-50 grid place-items-center bg-[rgb(20_20_18/0.28)] p-6 backdrop-blur-[2px]"
+      data-closing={closing || undefined}
+      onMouseDown={closing ? undefined : onClose}
+    >
+      <div role="dialog" aria-modal className="dialog-panel w-full max-w-[440px] rounded-2xl border border-line bg-raised p-6 shadow-soft" onMouseDown={(e) => e.stopPropagation()}>
+        {open ? children : last.current}
       </div>
     </div>
   )

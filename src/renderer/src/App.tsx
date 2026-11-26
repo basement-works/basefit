@@ -112,7 +112,7 @@ export default function App() {
                 data-tour={n.id}
                 onClick={() => go(n.id)}
                 className={cx(
-                  'relative flex h-8 items-center gap-2.5 rounded-lg px-2.5 text-left text-[13.5px] transition-colors duration-150',
+                  'press-sm relative flex h-8 items-center gap-2.5 rounded-lg px-2.5 text-left text-[13.5px]',
                   active ? 'bg-active text-ink' : 'text-ink-2 hover:bg-hover hover:text-ink'
                 )}
               >

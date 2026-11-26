@@ -125,7 +125,7 @@ function Hub({ onOpen }: { onOpen: (t: Tab) => void }) {
           <button
             key={t.id}
             onClick={() => onOpen(t.id)}
-            className="group flex min-h-[172px] flex-col rounded-2xl border border-line bg-raised p-5 text-left transition-[box-shadow,transform,border-color] duration-200 hover:-translate-y-0.5 hover:border-line-strong hover:shadow-soft"
+            className="press-sm group flex min-h-[172px] flex-col rounded-2xl border border-line bg-raised p-5 text-left hover:border-line-strong hover:shadow-soft"
           >
             <div className="flex items-start justify-between">
               <Tile icon={t.icon} color={t.color} />

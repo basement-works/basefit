@@ -1,7 +1,7 @@
 import { createContext, useContext, useState, type ReactNode } from 'react'
 import { useApp } from '@/lib/store'
 import { api } from '@/lib/api'
-import { Button, Page, Switch, matches } from '@/components/ui'
+import { Button, Page, Segmented, Switch, matches } from '@/components/ui'
 
 const Query = createContext('')
 import { cx } from '@/lib/format'
@@ -20,6 +20,7 @@ export default function SettingsView() {
       <div className="max-w-[720px] divide-y divide-line border-y border-line">
         <Row label="Appearance" hint="Follows Windows unless you choose otherwise.">
           <Segmented<Settings['theme']>
+            label="Appearance"
             value={settings.theme}
             options={[
               ['system', 'System'],
@@ -34,6 +35,7 @@ export default function SettingsView() {
         </Row>
         <Row label="Old installers" hint="Suggest installers in Downloads older than this.">
           <Segmented<number>
+            label="Old installers"
             value={settings.downloadsAgeDays}
             options={[
               [14, '2 weeks'],
@@ -92,24 +94,6 @@ function Row({ label, hint, children }: { label: string; hint?: string; children
         {hint && <div className="mt-0.5 truncate text-[12.5px] text-muted">{hint}</div>}
       </div>
       <div className="shrink-0">{children}</div>
-    </div>
-  )
-}
-
-function Segmented<T extends string | number>({ value, options, onChange }: { value: T; options: [T, string][]; onChange: (v: T) => void }) {
-  return (
-    <div role="radiogroup" className="inline-flex rounded-lg bg-sunken p-0.5">
-      {options.map(([v, l]) => (
-        <button
-          key={String(v)}
-          role="radio"
-          aria-checked={v === value}
-          onClick={() => onChange(v)}
-          className={cx('h-8 rounded-md px-3 text-[13px] transition-colors', v === value ? 'bg-raised font-medium text-ink shadow-[0_1px_2px_rgb(0_0_0/0.08)]' : 'text-muted hover:text-ink')}
-        >
-          {l}
-        </button>
-      ))}
     </div>
   )
 }
