@@ -80,7 +80,7 @@ export default function SpaceLens() {
   if (!dir)
     return (
       <Page search={{ value: q, onChange: setQ, placeholder: 'Search drives' }} title="Space Lens" subtitle="Pick a drive.">
-        <div className="max-w-[860px] overflow-hidden rounded-2xl border border-line bg-raised">
+        <div className="max-w-[860px] overflow-hidden rounded-xl border border-line bg-raised">
           {drives.filter((d) => matches(q, d.label, d.letter))
             .filter((d) => d.kind !== 'network')
             .map((d, i) => (
@@ -172,7 +172,7 @@ export default function SpaceLens() {
               ))}
         </div>
 
-        <div className="stagger overflow-hidden rounded-2xl border border-line bg-raised">
+        <div className="stagger overflow-hidden rounded-xl border border-line bg-raised">
           {visible.map((e, i) => (
             <div
               key={e.path}

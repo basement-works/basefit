@@ -40,7 +40,7 @@ export default function Overview() {
   ]
   const shownActions = actions.filter((a) => matches(q, a.title, a.body))
   const shownDrives = drives.filter((d) => matches(q, d.label, d.letter, d.fileSystem))
-  // Bit reflects the fullest local drive.
+  // The mark reflects the fullest local drive.
   const fullest = fixed.reduce<{ r: number; letter: string } | null>((w, d) => { const r = d.total ? (d.total - d.free) / d.total : 0; return !w || r > w.r ? { r, letter: d.letter } : w }, null)
   const mood = { mood: moodFor(fullest?.r ?? 0), line: !fullest ? 'Hi!' : fullest.r > 0.95 ? `${fullest.letter} is almost full — a cleanup would help` : fullest.r > 0.85 ? `${fullest.letter} is getting full` : 'Plenty of room on every drive' }
 
@@ -51,7 +51,7 @@ export default function Overview() {
           {fixed.map((d) => (
             <DriveGauge key={d.letter} d={d} onOpen={() => go('storage')} />
           ))}
-          <div className="relative flex flex-col rounded-2xl border border-line bg-raised p-6">
+          <div className="relative flex flex-col rounded-xl border border-line bg-raised p-6">
             <Mascot mood={mood.mood} size={44} title={mood.line} className="absolute top-4 right-4 text-ink" />
             <p className="text-[12.5px] font-semibold text-muted">Cleaned with Basefit</p>
             <BigBytes value={settings?.stats.totalFreed ?? 0} className="mt-3 block text-[40px] leading-none font-semibold" />
@@ -63,7 +63,7 @@ export default function Overview() {
 
         {shownActions.length > 0 && (
           <Section label="Next steps" className="mt-9">
-            <div className="stagger overflow-hidden rounded-2xl border border-line bg-raised">
+            <div className="stagger overflow-hidden rounded-xl border border-line bg-raised">
               {shownActions.map((a) => (
                 <Action key={a.title} title={a.title} body={a.body} cta={a.cta} onClick={() => go(a.view)} />
               ))}
@@ -73,7 +73,7 @@ export default function Overview() {
 
         {shownDrives.length > 0 && (
           <Section label="Drives" className="mt-9">
-            <div className="stagger overflow-hidden rounded-2xl border border-line bg-raised">
+            <div className="stagger overflow-hidden rounded-xl border border-line bg-raised">
               {shownDrives.map((d, i) => (
                 <DriveRow key={d.letter} d={d} first={i === 0} onOpen={() => go('lens', d.letter + '\\')} />
               ))}
@@ -92,7 +92,7 @@ function DriveGauge({ d, onOpen }: { d: Drive; onOpen: () => void }) {
   const h = health(used, d.total)
   const color = h.tone === 'red' ? 'var(--red)' : h.tone === 'amber' ? 'var(--amber)' : 'var(--ok)'
   return (
-    <button onClick={onOpen} className="press-sm group flex items-center gap-5 rounded-2xl border border-line bg-raised p-5 text-left hover:shadow-soft">
+    <button onClick={onOpen} className="press-sm group flex items-center gap-5 rounded-xl border border-line bg-raised p-5 text-left hover:shadow-soft">
       <Gauge value={d.total ? used / d.total : 0} color={color} size={100} thickness={6}>
         <div className="leading-none">
           <div className="num text-[19px] font-semibold tracking-[-0.02em]">

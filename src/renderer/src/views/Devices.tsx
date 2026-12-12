@@ -233,7 +233,7 @@ function FlowBody({ flow, empty, groupLabels, note }: { flow: ReturnType<typeof 
 
 function DeviceHeader({ icon, title, meta, used, total, children }: { icon: ReactNode; title: string; meta: ReactNode; used?: number; total?: number; children?: ReactNode }) {
   return (
-    <div className="rounded-2xl border border-line bg-raised p-5">
+    <div className="rounded-xl border border-line bg-raised p-5">
       <div className="flex items-center gap-4">
         <div className="grid size-11 shrink-0 place-items-center rounded-xl bg-sunken text-ink-2">{icon}</div>
         <div className="min-w-0 flex-1">
@@ -384,7 +384,7 @@ function DrivePane({ drive, busy }: { drive: Drive; busy: React.MutableRefObject
 
 function Notice({ icon, title, children, actions }: { icon: ReactNode; title: string; children: ReactNode; actions?: ReactNode }) {
   return (
-    <div className="rounded-2xl border border-line bg-raised p-6">
+    <div className="rounded-xl border border-line bg-raised p-6">
       <div className="mb-4 grid size-10 place-items-center rounded-xl bg-sunken text-ink-2">{icon}</div>
       <h3 className="font-display text-[17px] font-semibold">{title}</h3>
       <div className="mt-1.5 space-y-3 text-[13.5px] leading-relaxed text-muted [&_b]:font-medium [&_b]:text-ink">{children}</div>
@@ -496,7 +496,7 @@ function WirelessPane({ adb, onConnected }: { adb: boolean; onConnected: (serial
   }
 
   return (
-    <div className="rounded-2xl border border-line bg-raised p-6">
+    <div className="rounded-xl border border-line bg-raised p-6">
       <div className="mb-4 grid size-10 place-items-center rounded-xl bg-sunken text-ink-2">
         <Wifi size={18} />
       </div>

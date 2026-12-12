@@ -435,7 +435,7 @@ export function Dialog({ open, onClose, children }: { open: boolean; onClose: ()
       data-closing={closing || undefined}
       onMouseDown={closing ? undefined : onClose}
     >
-      <div role="dialog" aria-modal className="dialog-panel w-full max-w-[440px] rounded-2xl border border-line bg-raised p-6 shadow-soft" onMouseDown={(e) => e.stopPropagation()}>
+      <div role="dialog" aria-modal className="dialog-panel w-full max-w-[440px] rounded-xl border border-line bg-raised p-6 shadow-soft" onMouseDown={(e) => e.stopPropagation()}>
         {open ? children : last.current}
       </div>
     </div>

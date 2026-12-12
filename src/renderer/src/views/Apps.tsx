@@ -178,7 +178,7 @@ export default function Apps() {
               </div>
 
               {!shown.length && (
-                <div className="rounded-2xl border border-line bg-raised">
+                <div className="rounded-xl border border-line bg-raised">
                   <Empty icon={<Package size={18} />} title={q ? `No apps match “${q}”` : 'No apps found'} />
                 </div>
               )}
@@ -194,7 +194,7 @@ export default function Apps() {
                         key={a.id}
                         onClick={() => setSelected(a.id === selected ? null : a.id)}
                         className={cx(
-                          'group flex min-w-0 flex-col rounded-2xl border p-4 text-left transition-[background,border-color,box-shadow] duration-150',
+                          'group flex min-w-0 flex-col rounded-xl border p-4 text-left transition-[background,border-color,box-shadow] duration-150',
                           feature && 'col-span-2',
                           a.id === selected ? 'border-accent-line bg-accent-soft/50' : 'border-line bg-raised hover:border-line-strong hover:shadow-soft'
                         )}
@@ -223,7 +223,7 @@ export default function Apps() {
                   })}
                 </div>
               ) : (
-                <div className="stagger overflow-hidden rounded-2xl border border-line bg-raised">
+                <div className="stagger overflow-hidden rounded-xl border border-line bg-raised">
                   {shown.map((a, i) => (
                     <button
                       key={a.id}
@@ -299,7 +299,7 @@ function AppIcon({ app, url, size = 32 }: { app: InstalledApp; url?: string | nu
 
 function Panel({ app, icon, onClose, children }: { app: InstalledApp; icon?: string | null; onClose: () => void; children: React.ReactNode }) {
   return (
-    <div className="rise rounded-2xl border border-line bg-raised p-5">
+    <div className="rise rounded-xl border border-line bg-raised p-5">
       <div className="flex items-start gap-3.5">
         <AppIcon app={app} url={icon} size={44} />
         <div className="min-w-0 flex-1">

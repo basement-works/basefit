@@ -21,7 +21,7 @@ export function DeepToggle({ compact }: { compact?: boolean }) {
   const { settings, updateSettings } = useApp()
   const on = !!settings?.deepClean
   return (
-    <label className={cx('flex cursor-pointer items-center gap-3', compact ? 'text-[13px]' : 'rounded-2xl border border-line bg-raised p-5')}>
+    <label className={cx('flex cursor-pointer items-center gap-3', compact ? 'text-[13px]' : 'rounded-xl border border-line bg-raised p-5')}>
       {!compact && (
         <div className={cx('grid size-10 shrink-0 place-items-center rounded-xl transition-colors', on ? 'bg-accent-soft text-accent' : 'bg-sunken text-muted')}>
           <Layers size={18} />
@@ -133,7 +133,7 @@ export default function Clean() {
       search={{ value: q, onChange: setQ, placeholder: 'Search what gets checked' }}
     >
       <div className="max-w-[860px] space-y-3">
-        <div className="flex items-center gap-5 rounded-2xl border border-line bg-raised p-6">
+        <div className="flex items-center gap-5 rounded-xl border border-line bg-raised p-6">
           <div className="grid size-12 shrink-0 place-items-center rounded-xl bg-accent-soft text-accent">
             <Sparkles size={20} />
           </div>

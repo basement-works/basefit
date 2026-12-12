@@ -125,7 +125,7 @@ function Hub({ onOpen }: { onOpen: (t: Tab) => void }) {
           <button
             key={t.id}
             onClick={() => onOpen(t.id)}
-            className="press-sm group flex min-h-[172px] flex-col rounded-2xl border border-line bg-raised p-5 text-left hover:border-line-strong hover:shadow-soft"
+            className="press-sm group flex min-h-[172px] flex-col rounded-xl border border-line bg-raised p-5 text-left hover:border-line-strong hover:shadow-soft"
           >
             <div className="flex items-start justify-between">
               <Tile icon={t.icon} color={t.color} />
@@ -143,7 +143,7 @@ function Hub({ onOpen }: { onOpen: (t: Tab) => void }) {
   return (
     <>
       <div
-        className="rise mb-10 flex items-center gap-5 rounded-2xl border border-line p-6"
+        className="rise mb-10 flex items-center gap-5 rounded-xl border border-line p-6"
         style={{ background: `linear-gradient(115deg, ${tint('var(--accent)', 14)}, transparent 75%)` }}
       >
         <Mascot mood="happy" size={56} className="text-ink" />
@@ -309,7 +309,7 @@ function DrivePicker({ drives, value, onChange }: { drives: Drive[]; value: stri
             onClick={() => onChange(d.letter)}
             aria-pressed={on}
             className={cx(
-              'flex flex-col gap-3.5 rounded-2xl border p-4 text-left transition-[border-color,box-shadow,background] duration-200',
+              'flex flex-col gap-3.5 rounded-xl border p-4 text-left transition-[border-color,box-shadow,background] duration-200',
               on ? 'border-accent bg-accent-soft shadow-[0_0_0_1px_var(--accent)]' : 'border-line bg-raised hover:border-line-strong hover:shadow-soft'
             )}
           >
@@ -360,7 +360,7 @@ function ToolCard({
   children?: ReactNode
 }) {
   return (
-    <section className={cx('flex flex-col rounded-2xl border bg-raised p-6 transition-[border-color,box-shadow] duration-200', busy ? 'border-accent-line shadow-soft' : 'border-line')}>
+    <section className={cx('flex flex-col rounded-xl border bg-raised p-6 transition-[border-color,box-shadow] duration-200', busy ? 'border-accent-line shadow-soft' : 'border-line')}>
       <div className="flex gap-4">
         <Tile icon={icon} color={color} size={42} />
         <div className="min-w-0 flex-1">

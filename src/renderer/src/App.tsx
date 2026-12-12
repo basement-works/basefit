@@ -116,6 +116,12 @@ export default function App() {
                   active ? 'bg-active text-ink' : 'text-ink-2 hover:bg-hover hover:text-ink'
                 )}
               >
+                {/* Ember tick marks the page you're on, like the lit layer of the mark. */}
+                <span
+                  aria-hidden
+                  className={cx('absolute top-1.5 bottom-1.5 -left-3 w-[3px] rounded-r-full transition-[opacity,transform] duration-200', active ? 'opacity-100' : 'scale-y-50 opacity-0')}
+                  style={{ background: 'linear-gradient(180deg, #ff8a3d, #ff4f6d 55%, #b14dff)' }}
+                />
                 <Icon size={16} strokeWidth={1.6} className={active ? 'text-ink' : 'text-muted'} />
                 <span className="flex-1">{n.label}</span>
                 {n.id === 'recovery' && recoveryJobs.length > 0 && <Dot />}

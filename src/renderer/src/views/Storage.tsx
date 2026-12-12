@@ -143,7 +143,7 @@ export default function Storage() {
           })}
         </div>
 
-        <div className="grid grid-cols-[auto_1fr] items-center gap-10 rounded-2xl border border-line bg-raised p-8">
+        <div className="grid grid-cols-[auto_1fr] items-center gap-10 rounded-xl border border-line bg-raised p-8">
           <Ring
             size={248}
             thickness={14}
@@ -204,7 +204,7 @@ export default function Storage() {
         </div>
 
         <h2 className="mt-9 mb-2.5 text-[12.5px] font-semibold text-muted">What’s using space</h2>
-        <div className="stagger overflow-hidden rounded-2xl border border-line bg-raised">
+        <div className="stagger overflow-hidden rounded-xl border border-line bg-raised">
           {visible.map((s, i) => {
             const pct = used ? s.bytes / used : 0
             return (

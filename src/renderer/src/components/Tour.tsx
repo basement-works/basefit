@@ -110,7 +110,7 @@ export default function Tour() {
 
       <div
         key={i}
-        className={cx('rise absolute rounded-2xl border border-line bg-raised p-5 shadow-soft', centered && 'top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2')}
+        className={cx('rise absolute rounded-xl border border-line bg-raised p-5 shadow-soft', centered && 'top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2')}
         style={centered ? { width: 380 } : { top, left, width: cardW }}
       >
         {centered && (

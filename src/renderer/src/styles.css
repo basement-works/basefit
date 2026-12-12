@@ -3,59 +3,59 @@
 @custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
 
 :root {
-  --bg: #faf9f5;
-  --panel: #f3f1ea;
+  --bg: #fbfaf7;
+  --panel: #f3f1eb;
   --raised: #ffffff;
   --sunken: #efede6;
-  --line: #e7e4da;
-  --line-strong: #d6d2c6;
-  --ink: #141413;
-  --ink-2: #3d3d3a;
-  --muted: #73726c;
-  --faint: #a3a197;
-  --accent: #c96442;
-  --accent-hover: #b4583a;
+  --line: #e4e1d9;
+  --line-strong: #d4d0c6;
+  --ink: #141417;
+  --ink-2: #2d2d33;
+  --muted: #5f5e66;
+  --faint: #9a98a0;
+  --accent: #141417;
+  --accent-hover: #2a2a30;
   --accent-ink: #ffffff;
-  --accent-soft: #f6e8e1;
-  --accent-line: #ebc6b6;
+  --accent-soft: #fdeef1;
+  --accent-line: #f6c4ce;
   --amber: #a65c12;
   --amber-soft: #f8ecdc;
   --red: #b83a2e;
   --red-soft: #f8e4e1;
-  --bar: #c96442;
+  --bar: #ff4f6d;
   --ok: #5a8a63;
   --ok-soft: #e6efe5;
-  --hover: rgb(20 20 19 / 0.045);
-  --active: rgb(20 20 19 / 0.07);
-  --shadow: 0 0 0 0.5px rgb(20 20 19 / 0.06), 0 4px 20px rgb(20 20 19 / 0.04);
+  --hover: rgb(20 20 23 / 0.045);
+  --active: rgb(20 20 23 / 0.07);
+  --shadow: 0 0 0 0.5px rgb(20 20 23 / 0.06), 0 4px 20px rgb(20 20 23 / 0.04);
   color-scheme: light;
 }
 
 [data-theme='dark'] {
-  --bg: #262624;
-  --panel: #1f1e1d;
-  --raised: #30302e;
-  --sunken: #1c1c1b;
-  --line: #3a3936;
-  --line-strong: #4a4945;
-  --ink: #f5f4ef;
-  --ink-2: #c8c6bd;
-  --muted: #9c9a92;
-  --faint: #6f6d67;
-  --accent: #d97757;
-  --accent-hover: #e2896b;
-  --accent-ink: #ffffff;
-  --accent-soft: #3d2b24;
-  --accent-line: #6b4335;
+  --bg: #121215;
+  --panel: #0e0e11;
+  --raised: #1a1a1f;
+  --sunken: #0b0b0d;
+  --line: #26262d;
+  --line-strong: #34343c;
+  --ink: #f3f2ef;
+  --ink-2: #d8d7d3;
+  --muted: #9a99a3;
+  --faint: #6b6a73;
+  --accent: #f3f2ef;
+  --accent-hover: #dcdbd6;
+  --accent-ink: #141417;
+  --accent-soft: #35192a;
+  --accent-line: #6b2a43;
   --amber: #e2a356;
   --amber-soft: #3a2e1e;
   --red: #e5766a;
   --red-soft: #452723;
-  --bar: #d97757;
+  --bar: #ff5c78;
   --ok: #84b38b;
   --ok-soft: #26352a;
-  --hover: rgb(245 244 239 / 0.05);
-  --active: rgb(245 244 239 / 0.08);
+  --hover: rgb(243 242 239 / 0.05);
+  --active: rgb(243 242 239 / 0.08);
   --shadow: 0 0 0 0.5px rgb(0 0 0 / 0.25), 0 6px 24px rgb(0 0 0 / 0.22);
   color-scheme: dark;
 }
@@ -80,16 +80,16 @@
   --color-amber-soft: var(--amber-soft);
   --color-red: var(--red);
   --color-red-soft: var(--red-soft);
-  --font-sans: 'Plus Jakarta Sans Variable', 'Segoe UI', system-ui, sans-serif;
-  --font-display: 'Plus Jakarta Sans Variable', 'Segoe UI', system-ui, sans-serif;
-  --font-ui-display: 'Plus Jakarta Sans Variable', 'Segoe UI', system-ui, sans-serif;
+  --font-sans: 'Geist Variable', 'Segoe UI', system-ui, sans-serif;
+  --font-display: 'Geist Variable', 'Segoe UI', system-ui, sans-serif;
+  --font-ui-display: 'Geist Variable', 'Segoe UI', system-ui, sans-serif;
   --color-hover: var(--hover);
   --color-track: var(--track);
   --color-rest: var(--rest);
   --color-ok: var(--ok);
   --color-ok-soft: var(--ok-soft);
   --color-active: var(--active);
-  --font-mono: 'Plus Jakarta Sans Variable', 'Segoe UI', system-ui, sans-serif;
+  --font-mono: 'Geist Mono Variable', ui-monospace, 'Cascadia Mono', monospace;
   --shadow-soft: var(--shadow);
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
@@ -100,6 +100,7 @@
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  --ember: linear-gradient(90deg, #ff8a3d, #ff4f6d 55%, #b14dff);
 }
 
 html,
@@ -426,7 +427,8 @@ kbd {
 h1,
 .font-display {
   font-family: var(--font-sans);
-  letter-spacing: -0.022em;
+  font-weight: 600;
+  letter-spacing: -0.035em;
 }
 /* Big numbers: tabular, tight, slightly lighter than headings so they read as data. */
 .font-display.num,
@@ -436,7 +438,7 @@ h1,
 
 /* Cards: hairline edge plus a faint top highlight, like glass catching light. */
 .bg-raised.border-line:not(button) {
-  box-shadow: 0 1px 2px rgb(20 20 19 / 0.03), 0 6px 24px -12px rgb(20 20 19 / 0.06);
+  box-shadow: 0 1px 2px rgb(20 20 23 / 0.03), 0 6px 24px -12px rgb(20 20 23 / 0.06);
 }
 [data-theme='dark'] .bg-raised.border-line {
   box-shadow:
@@ -491,90 +493,29 @@ img {
 }
 
 /* ---------- Mascot ---------- */
-@keyframes bit-bob {
-  0%,
-  100% {
-    transform: translateY(0);
-  }
-  50% {
-    transform: translateY(-1.8px);
-  }
+@keyframes mark-hop {
+  0%, 100% { transform: translateY(0); }
+  35% { transform: translateY(-3px); }
+  60% { transform: translateY(0.6px); }
 }
-@keyframes bit-shadow {
-  0%,
-  100% {
-    transform: scaleX(1);
-    opacity: 0.14;
-  }
-  50% {
-    transform: scaleX(0.9);
-    opacity: 0.1;
-  }
+.mark-hop {
+  animation: mark-hop 0.7s cubic-bezier(0.3, 0.7, 0.3, 1) 3;
 }
-@keyframes bit-blink {
-  0%,
-  92%,
-  100% {
-    transform: scaleY(1);
-  }
-  95% {
-    transform: scaleY(0.1);
-  }
+.mark-grow {
+  transition: width 500ms var(--ease-out), fill 300ms ease;
 }
-@keyframes bit-drop {
-  0% {
-    transform: translateY(-2px);
-    opacity: 0;
-  }
-  25% {
-    opacity: 1;
-  }
-  80% {
-    transform: translateY(7px);
-    opacity: 0.9;
-  }
-  100% {
-    transform: translateY(9px);
-    opacity: 0;
-  }
+@keyframes mark-shimmer {
+  0%, 60% { transform: translateX(0); }
+  100% { transform: translateX(22px); }
 }
-@keyframes bit-hop {
-  0%,
-  100% {
-    transform: translateY(0) scale(1, 1);
-  }
-  12% {
-    transform: translateY(0) scale(1.06, 0.92);
-  }
-  30% {
-    transform: translateY(-9px) scale(0.96, 1.05);
-  }
-  48% {
-    transform: translateY(0) scale(1.04, 0.95);
-  }
-  60% {
-    transform: translateY(0) scale(1, 1);
-  }
+.mark-shimmer {
+  animation: mark-shimmer 4.5s cubic-bezier(0.4, 0, 0.2, 1) infinite;
 }
-.bit-bob {
-  animation: bit-bob 3.2s ease-in-out infinite;
+@keyframes mark-alarm {
+  50% { opacity: 0.55; }
 }
-.bit-hop {
-  animation: bit-hop 1.6s cubic-bezier(0.3, 0.7, 0.3, 1) 2;
-}
-.bit-slow {
-  animation-duration: 4.6s;
-}
-.bit-shadow {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: bit-shadow 3.2s ease-in-out infinite;
-}
-.bit-blink {
-  animation: bit-blink 4.8s ease-in-out infinite;
-}
-.bit-drop {
-  animation: bit-drop 2.4s ease-in infinite;
+.mark-alarm {
+  animation: mark-alarm 1.4s ease-in-out infinite;
 }
 
 /* Meter surfaces: empty space reads as a soft track, never as black; the merged
@@ -657,11 +598,9 @@ img {
   .scanline,
   .cell,
   .sheen,
-  .bit-bob,
-  .bit-hop,
-  .bit-shadow,
-  .bit-blink,
-  .bit-drop {
+  .mark-hop,
+  .mark-shimmer,
+  .mark-alarm {
     animation: none;
   }
   .dialog-panel,
