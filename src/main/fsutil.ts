@@ -2,6 +2,7 @@ import { promises as fsp, type Dirent } from 'node:fs'
 import path from 'node:path'
 import { execFile } from 'node:child_process'
 import { cpus } from 'node:os'
+import { protectedReason } from './guard'
 
 /** A tiny counting semaphore so huge trees never open thousands of handles at once. */
 class Semaphore {
@@ -183,12 +184,25 @@ export interface RemoveOutcome {
   removed: number
   skipped: number
   failed: string[]
+  /** Refused by the guard: protected system or user folders. Never retried, never elevated. */
+  blocked: string[]
 }
 
-/** Removes paths one by one, measuring what actually disappeared. Locked files are skipped, not fatal. */
-export async function removePaths(paths: string[], onEach?: (freedSoFar: number) => void): Promise<RemoveOutcome> {
-  const out: RemoveOutcome = { freed: 0, removed: 0, skipped: 0, failed: [] }
+/**
+ * Removes paths one by one, measuring what actually disappeared. Locked files are skipped, not fatal.
+ * `strict` is for paths a person picked by hand (see guard.ts).
+ */
+export async function removePaths(paths: string[], onEach?: (freedSoFar: number) => void, opts: { strict?: boolean } = {}): Promise<RemoveOutcome> {
+  const out: RemoveOutcome = { freed: 0, removed: 0, skipped: 0, failed: [], blocked: [] }
   for (const p of paths) {
+    const reason = protectedReason(p, opts)
+    if (reason) {
+      console.warn(`[basefit] refused to delete ${p}: ${reason}`)
+      out.skipped++
+      out.blocked.push(p)
+      onEach?.(out.freed)
+      continue
+    }
     const before = await sizeOf(p)
     try {
       await fsp.rm(p, { recursive: true, force: true, maxRetries: 1, retryDelay: 50 })

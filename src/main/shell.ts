@@ -104,17 +104,26 @@ export async function runElevated(script: string, opts: { wait?: boolean; timeou
   return { ok, output }
 }
 
-/** Permanently removes paths; anything Windows refuses is retried once with administrator rights. */
-export async function forceRemove(paths: string[]): Promise<{ freed: number; failed: string[] }> {
-  const { removePaths, sizeOf } = await import('./fsutil')
-  const r = await removePaths(paths)
-  if (!r.failed.length) return { freed: r.freed, failed: [] }
-  const before = (await Promise.all(r.failed.map((p) => sizeOf(p)))).reduce((s, x) => s + x.bytes, 0)
-  const list = r.failed.map(psq).join(',')
+/**
+ * Permanently removes paths; anything Windows refuses is retried once with administrator rights.
+ * Protected folders (guard.ts) are refused up front and never reach the elevated retry.
+ */
+export async function forceRemove(paths: string[], opts: { strict?: boolean } = {}): Promise<{ freed: number; failed: string[] }> {
+  const { exists, removePaths, sizeOf } = await import('./fsutil')
+  const { isDeletable } = await import('./guard')
+  const r = await removePaths(paths, undefined, opts)
+  // Re-check right before elevating: takeown/Remove-Item would follow a junction planted since.
+  const retry = r.failed.filter((p) => isDeletable(p, opts))
+  const refused = [...r.blocked, ...r.failed.filter((p) => !retry.includes(p))]
+  if (!retry.length) return { freed: r.freed, failed: refused }
+  const before = (await Promise.all(retry.map((p) => sizeOf(p)))).reduce((s, x) => s + x.bytes, 0)
+  const list = retry.map(psq).join(',')
   const elevated = await runElevated(
     `foreach ($p in @(${list})) { if (Test-Path -LiteralPath $p) { takeown /F $p /R /A /D Y *> $null; icacls $p /grant '*S-1-5-32-544:F' /T /C /Q *> $null; Remove-Item -LiteralPath $p -Recurse -Force -ErrorAction SilentlyContinue } }`
   )
-  const after = await Promise.all(r.failed.map((p) => sizeOf(p)))
-  const left = r.failed.filter((_, i) => after[i].bytes > 0)
-  return { freed: r.freed + (elevated.ok ? Math.max(0, before - after.reduce((s, x) => s + x.bytes, 0)) : 0), failed: left }
+  const after = await Promise.all(retry.map((p) => sizeOf(p)))
+  // A path still on disk failed, even if it is now empty.
+  const stillThere = await Promise.all(retry.map((p) => exists(p)))
+  const left = retry.filter((_, i) => stillThere[i])
+  return { freed: r.freed + (elevated.ok ? Math.max(0, before - after.reduce((s, x) => s + x.bytes, 0)) : 0), failed: [...left, ...refused] }
 }

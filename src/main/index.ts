@@ -113,7 +113,8 @@ function registerIpc() {
   ipcMain.handle('lens:open', (_e, dir: string) => openFolder(dir, (u) => send('lens:update', u)))
   ipcMain.handle('lens:cancel', () => cancelLens())
   ipcMain.handle('lens:remove', async (_e, p: string) => {
-    const r = await forceRemove([p])
+    // A path picked by hand in Space Lens: the strict guard also keeps everything under Windows.
+    const r = await forceRemove([p], { strict: true })
     forget(p)
     if (r.freed) await recordClean(r.freed)
     return r.failed.length === 0

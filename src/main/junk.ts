@@ -194,8 +194,10 @@ export async function cleanJunk(selection: Record<string, string[]>, opts: Clean
       const r = await removePaths(job.paths, (f) => emit({ done, total: jobs.length, label: job.label, freed: base + f }))
       result.freed += r.freed
       result.removed += r.removed
-      if (opts.deep) retry.push(...r.failed)
-      else {
+      if (opts.deep) {
+        retry.push(...r.failed)
+        result.skipped += r.blocked.length
+      } else {
         result.skipped += r.skipped
         for (const f of r.failed) if (result.skippedSamples.length < 20) result.skippedSamples.push(f)
       }

@@ -396,19 +396,31 @@ export async function isGone(id: string): Promise<boolean> {
   return out.trim() === 'no'
 }
 
+/** Leftover folders offered to the user since the last uninstall; only these may be removed. */
+const offeredLeftovers = new Set<string>()
+
 export async function leftovers(id: string): Promise<AppFolder[]> {
-  const { data, install } = await dataFoldersFor(id)
+  const { data, install: rawInstall } = await dataFoldersFor(id)
+  // InstallLocation comes from the app's own registry entry and can be wrong (e.g. "C:\\" or
+  // "C:\\Program Files"): only offer it when it is a real, app-specific folder.
+  const install = safeInstallDir(rawInstall)
   const out: AppFolder[] = []
+  offeredLeftovers.clear()
   for (const d of [...data, ...(install ? [install] : [])]) {
     const s = (await sizeOf(d)).bytes
-    if (s > 0 || (await exists(d))) out.push({ path: d, bytes: s, kind: d === install ? 'install' : 'data' })
+    if (s > 0 || (await exists(d))) {
+      out.push({ path: d, bytes: s, kind: d === install ? 'install' : 'data' })
+      offeredLeftovers.add(d.toLowerCase())
+    }
   }
   return out
 }
 
 export async function removeLeftovers(paths: string[]) {
-  const r = await forceRemove(paths)
-  return { freed: r.freed, failed: r.failed.length }
+  const allowed = paths.filter((p) => offeredLeftovers.has(p.toLowerCase()))
+  const r = await forceRemove(allowed)
+  offeredLeftovers.clear()
+  return { freed: r.freed, failed: r.failed.length + (paths.length - allowed.length) }
 }
 
 export async function resetStoreApp(id: string) {
