@@ -15,23 +15,22 @@ export default function OpengraphImage() {
           flexDirection: "column",
           justifyContent: "space-between",
           padding: 80,
-          background: "radial-gradient(70% 80% at 50% 0%, #f6e3d9, #faf9f5 70%)",
-          color: "#141413",
+          background: "#ffffff",
+          color: "#0b0b0c",
         }}
       >
         <div style={{ display: "flex", alignItems: "center", gap: 18 }}>
           <svg width="64" height="64" viewBox="0 0 32 32">
-            <rect width="32" height="32" rx="8.5" fill="#cf6a48" />
+            <rect width="32" height="32" rx="8" fill="#c96442" />
             <circle cx="11.6" cy="14" r="2.1" fill="#fff" />
             <circle cx="20.4" cy="14" r="2.1" fill="#fff" />
             <path d="M10.6 19.4q5.4 5 10.8 0" fill="none" stroke="#fff" strokeWidth="2.6" strokeLinecap="round" />
           </svg>
-          <span style={{ fontSize: 40, fontWeight: 700, letterSpacing: -1 }}>Basefit</span>
+          <span style={{ fontSize: 36, fontWeight: 600, letterSpacing: -0.5 }}>Basefit</span>
         </div>
         <div style={{ display: "flex", flexDirection: "column" }}>
-          <span style={{ fontSize: 112, fontWeight: 700, letterSpacing: -5, lineHeight: 1 }}>Storage,</span>
-          <span style={{ fontSize: 112, fontWeight: 700, letterSpacing: -5, lineHeight: 1.05, color: "#7a7973" }}>kept healthy.</span>
-          <span style={{ marginTop: 32, fontSize: 30, color: "#64635d" }}>For Windows 10 and 11 — and the devices you plug in.</span>
+          <span style={{ fontSize: 96, fontWeight: 600, letterSpacing: -4, lineHeight: 1.05 }}>Storage, kept healthy.</span>
+          <span style={{ marginTop: 32, fontSize: 30, color: "#64646c" }}>For Windows 10 and 11 — and the devices you plug in.</span>
         </div>
       </div>
     ),

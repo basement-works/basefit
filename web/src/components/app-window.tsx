@@ -57,7 +57,6 @@ function Ring() {
         return (
           <circle
             key={i}
-            className="ring-seg"
             cx="60"
             cy="60"
             r={r}
@@ -68,7 +67,6 @@ function Ring() {
             transform={`rotate(${starts[i] * 360} 60 60)`}
             strokeDasharray={`${len} ${c}`}
             strokeDashoffset={0}
-            style={{ "--i": i, "--len": `${len}` } as React.CSSProperties}
           />
         );
       })}
@@ -81,12 +79,12 @@ export function AppWindow() {
   return (
     <div className="[container-type:inline-size]">
       <div
-        className="relative flex aspect-[16/10] overflow-hidden rounded-[1.4em] text-left select-none"
+        className="relative flex aspect-[16/10] overflow-hidden rounded-[1em] text-left select-none"
         style={{
           fontSize: "calc(100cqw / 112)",
           background: C.bg,
           color: C.ink,
-          boxShadow: `0 0 0 1px ${C.line}, 0 2.4em 6em -1.6em rgb(0 0 0 / 0.55), 0 0.6em 1.6em -0.6em rgb(0 0 0 / 0.35)`,
+          boxShadow: `0 0 0 1px ${C.line}, 0 2em 5em -2em rgb(0 0 0 / 0.35)`,
         }}
       >
         {/* Sidebar */}
@@ -144,7 +142,7 @@ export function AppWindow() {
           </div>
 
           {/* Health card */}
-          <div data-reveal className="mt-[2.6em] flex items-center gap-[4em] rounded-[1.6em] p-[3em]" style={{ background: C.raised, border: `1px solid ${C.line}` }}>
+          <div className="mt-[2.6em] flex items-center gap-[4em] rounded-[1.6em] p-[3em]" style={{ background: C.raised, border: `1px solid ${C.line}` }}>
             <div className="relative h-[22em] w-[22em] shrink-0">
               <Ring />
               <div className="absolute inset-0 grid place-items-center text-center">
@@ -176,7 +174,7 @@ export function AppWindow() {
               </div>
               <div className="mt-[2em] flex h-[1.1em] gap-[0.2em] overflow-hidden rounded-full">
                 {SEGMENTS.map((gb, i) => (
-                  <div key={i} className="bar-grow h-full" style={{ width: `${(gb / TOTAL) * 100}%`, background: RANK[i], "--i": i } as React.CSSProperties} />
+                  <div key={i} className="h-full" style={{ width: `${(gb / TOTAL) * 100}%`, background: RANK[i] }} />
                 ))}
               </div>
               <div className="mt-[2.4em] flex items-center gap-[2.4em]">
@@ -205,7 +203,7 @@ export function AppWindow() {
                   </div>
                 </div>
                 <div className="h-[0.6em] w-[13em] overflow-hidden rounded-full" style={{ background: C.line }}>
-                  <div className="bar-grow h-full rounded-full" style={{ width: `${(gb / SEGMENTS[0]) * 100}%`, background: RANK[i], "--i": i + 4 } as React.CSSProperties} />
+                  <div className="h-full rounded-full" style={{ width: `${(gb / SEGMENTS[0]) * 100}%`, background: RANK[i] }} />
                 </div>
                 <span className="num w-[6em] text-right text-[1.35em]" style={{ color: C.ink2 }}>
                   {gb.toFixed(1)} GB
