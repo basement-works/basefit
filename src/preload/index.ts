@@ -24,7 +24,15 @@ import type {
   DamageScanProgress,
   HiddenItem,
   RepairOutcome,
-  RecoveryResult
+  RecoveryResult,
+  RemoveReply,
+  FinderProgress,
+  FoundFile,
+  DuplicateGroup,
+  TrashResult,
+  HistoryEntry,
+  DevSpace,
+  ShrinkResult
 } from '../shared/types'
 
 const on =
@@ -67,9 +75,27 @@ const api = {
   lens: {
     open: (dir: string): Promise<{ token: number; entries: LensEntry[] }> => ipcRenderer.invoke('lens:open', dir),
     cancel: () => ipcRenderer.invoke('lens:cancel'),
-    remove: (p: string): Promise<boolean> => ipcRenderer.invoke('lens:remove', p),
+    trash: (p: string): Promise<RemoveReply> => ipcRenderer.invoke('lens:trash', p),
+    remove: (p: string): Promise<RemoveReply> => ipcRenderer.invoke('lens:remove', p),
     onUpdate: on<LensUpdate>('lens:update')
   },
+  finder: {
+    large: (dir: string): Promise<FoundFile[]> => ipcRenderer.invoke('finder:large', dir),
+    duplicates: (dir: string): Promise<DuplicateGroup[]> => ipcRenderer.invoke('finder:duplicates', dir),
+    cancel: () => ipcRenderer.invoke('finder:cancel'),
+    trash: (mode: 'large' | 'duplicates', paths: string[]): Promise<TrashResult> => ipcRenderer.invoke('finder:trash', mode, paths),
+    onProgress: on<FinderProgress>('finder:progress')
+  },
+  history: {
+    list: (): Promise<HistoryEntry[]> => ipcRenderer.invoke('history:list'),
+    clear: (): Promise<HistoryEntry[]> => ipcRenderer.invoke('history:clear')
+  },
+  dev: {
+    space: (): Promise<DevSpace> => ipcRenderer.invoke('dev:space'),
+    clearCache: (): Promise<{ ok: boolean; freed: number }> => ipcRenderer.invoke('dev:clearCache'),
+    shrink: (file: string): Promise<ShrinkResult> => ipcRenderer.invoke('dev:shrink', file)
+  },
+  onGo: on<'clean'>('nav:go'),
   projects: {
     scan: (roots: string[]): Promise<ProjectArtifact[]> => ipcRenderer.invoke('projects:scan', roots),
     cancel: () => ipcRenderer.invoke('projects:cancel'),

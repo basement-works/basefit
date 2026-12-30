@@ -74,6 +74,8 @@ export interface LensEntry {
   files: number
   modified: number
   pending: boolean
+  /** Protected or excluded: can be looked at, not removed. */
+  locked?: boolean
 }
 
 export interface LensUpdate {
@@ -133,6 +135,11 @@ export interface Settings {
   adbPath: string
   deepClean: boolean
   onboarded: boolean
+  /** Stay in the tray, start with Windows and warn when a drive runs low. */
+  watch: boolean
+  watchAsked: boolean
+  /** Folders Basefit never removes anything from. */
+  excluded: string[]
   stats: { totalFreed: number; cleans: number; lastCleanAt: number | null }
 }
 
@@ -166,6 +173,99 @@ export interface StorageReport {
   free: number
   segments: StorageSegment[]
   done: boolean
+  /** Missing until there is an earlier measurement to compare with. */
+  changes?: StorageChanges
+}
+
+export interface StorageChange {
+  label: string
+  /** Which part of the drive it belongs to. */
+  area: string
+  path?: string
+  delta: number
+}
+
+export interface StorageChanges {
+  since: number
+  net: number
+  items: StorageChange[]
+}
+
+/* ---------- History ---------- */
+
+export interface HistoryItem {
+  label: string
+  path?: string
+  bytes: number
+}
+
+export interface HistoryEntry {
+  id: string
+  at: number
+  title: string
+  bytes: number
+  /** Moved to the Recycle Bin: can come back, and still uses space. */
+  bin: boolean
+  items: HistoryItem[]
+}
+
+/* ---------- Large files & duplicates ---------- */
+
+export type RemoveReason = 'protected' | 'excluded' | 'no-bin' | 'gone' | 'failed' | 'changed' | 'last-copy'
+
+export interface RemoveReply {
+  ok: boolean
+  bytes: number
+  reason?: RemoveReason
+}
+
+export interface FoundFile {
+  path: string
+  name: string
+  dir: string
+  bytes: number
+  modified: number
+}
+
+export interface DuplicateGroup {
+  id: string
+  /** Size of one copy. */
+  bytes: number
+  /** The first is the one Basefit suggests keeping. */
+  files: FoundFile[]
+}
+
+export interface FinderProgress {
+  mode: 'large' | 'duplicates'
+  found: number
+  bytes: number
+  current: string
+}
+
+export interface TrashResult {
+  moved: FoundFile[]
+  bytes: number
+  failed: { path: string; reason: RemoveReason }[]
+}
+
+/* ---------- Docker & WSL ---------- */
+
+export interface DevDisk {
+  name: string
+  kind: 'docker' | 'wsl'
+  path: string
+  bytes: number
+}
+
+export interface DevSpace {
+  disks: DevDisk[]
+  /** Docker build cache that can be cleared; 0 when Docker isn't running. */
+  buildCache: number
+}
+
+export interface ShrinkResult {
+  state: 'done' | 'failed' | 'declined'
+  freed: number
 }
 
 /* ---------- Apps ---------- */

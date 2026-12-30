@@ -4,6 +4,7 @@ import type { CleanProgress, CleanResult, ProjectArtifact } from '@shared/types'
 import { useApp } from '@/lib/store'
 import { api } from '@/lib/api'
 import { BigBytes, Button, Checkbox, Dialog, Empty, Indeterminate, Page, Tag, matches } from '@/components/ui'
+import { DevSpace } from '@/components/DevSpace'
 import { Cleaning, Done } from '@/components/Results'
 import { ago, bytes, count, cx } from '@/lib/format'
 
@@ -120,6 +121,7 @@ export default function Projects() {
               </Button>
             </div>
             <p className="mt-4 text-[12.5px] text-faint">Looks for node_modules, vendor, target, .next, .nuxt, build, __pycache__, .gradle and .NET bin/obj — only next to the manifest that can rebuild them.</p>
+            <DevSpace className="mt-9" />
           </>
         )}
 

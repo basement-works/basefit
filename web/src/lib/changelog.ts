@@ -19,13 +19,62 @@ export type Release = {
 export const RELEASES: Release[] = [
   {
     version: null,
-    date: "2026-12-12",
+    date: "2026-12-30",
     title: { en: "Safer deletes, new look", id: "Hapus lebih aman, tampilan baru" },
     summary: {
       en: "A hard stop in front of every permanent delete, plus a calmer, crisper app.",
       id: "Pengaman di depan setiap penghapusan permanen, plus aplikasi yang lebih tenang dan tajam.",
     },
     changes: [
+      {
+        kind: "new",
+        text: {
+          en: "Watch my drives: Basefit waits in the tray and tells you before a drive fills up.",
+          id: "Pantau drive: Basefit menunggu di tray dan memberi tahu sebelum drive penuh.",
+        },
+      },
+      {
+        kind: "new",
+        text: {
+          en: "Space Lens finds large files and duplicates, and always keeps one copy.",
+          id: "Space Lens mencari file besar dan duplikat, dan selalu menyisakan satu salinan.",
+        },
+      },
+      {
+        kind: "new",
+        text: {
+          en: "Storage shows what changed since last week, and History lists everything removed.",
+          id: "Storage menunjukkan apa yang berubah sejak minggu lalu, dan History mencatat semua yang dihapus.",
+        },
+      },
+      {
+        kind: "new",
+        text: {
+          en: "Never touch: pick folders Basefit must leave alone.",
+          id: "Never touch: pilih folder yang tidak boleh disentuh Basefit.",
+        },
+      },
+      {
+        kind: "new",
+        text: {
+          en: "Projects can clear Docker’s build cache and shrink Docker and WSL disks.",
+          id: "Projects bisa membersihkan build cache Docker serta mengecilkan disk Docker dan WSL.",
+        },
+      },
+      {
+        kind: "improved",
+        text: {
+          en: "Space Lens moves things to the Recycle Bin instead of deleting them.",
+          id: "Space Lens memindahkan ke Recycle Bin, bukan langsung menghapus.",
+        },
+      },
+      {
+        kind: "fixed",
+        text: {
+          en: "The window buttons and switches now match the theme.",
+          id: "Tombol jendela dan sakelar kini mengikuti tema.",
+        },
+      },
       {
         kind: "fixed",
         text: {

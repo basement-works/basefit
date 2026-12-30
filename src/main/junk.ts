@@ -1,7 +1,8 @@
 import path from 'node:path'
 import { promises as fsp } from 'node:fs'
 import { shell } from 'electron'
-import type { CleanProgress, CleanResult, ScanCategory, ScanItem, ScanProgress } from '../shared/types'
+import type { CleanProgress, CleanResult, HistoryItem, ScanCategory, ScanItem, ScanProgress } from '../shared/types'
+import { isDeletable } from './guard'
 import { catalogue, type CategoryDef, type Target } from './targets'
 import { childrenOlderThan, readDir, removePaths, sizeOf, sizeOfMany } from './fsutil'
 import { isAdmin, ps, run, runningProcesses } from './shell'
@@ -83,10 +84,11 @@ export async function scanJunk(downloadsAgeDays: number, deep: boolean, emit: (p
         const targets = await def.resolve({ downloadsAgeDays }).catch(() => [] as Target[])
         await Promise.all(
           targets.map(async (tg) => {
-            const list = await expand(tg)
+            const all = await expand(tg)
+            const list = all.filter((p) => isDeletable(p))
             if (!list.length) return
             // One pass over the folder is far cheaper than one per child.
-            const size = tg.mode === 'contents' && !tg.minAgeHours ? await sizeOfMany([tg.path, ...(tg.also ?? [])], signal) : await sizeOfMany(list, signal)
+            const size = tg.mode === 'contents' && !tg.minAgeHours && list.length === all.length ? await sizeOfMany([tg.path, ...(tg.also ?? [])], signal) : await sizeOfMany(list, signal)
             if (size.bytes <= 0) return
             items.push({ id: tg.id, label: tg.label, detail: tg.detail, path: tg.path, bytes: size.bytes, count: size.files })
             paths.set(tg.id, list)
@@ -145,9 +147,9 @@ export interface CleanOptions {
   closeApps: boolean
 }
 
-export async function cleanJunk(selection: Record<string, string[]>, opts: CleanOptions, emit: (p: CleanProgress) => void): Promise<CleanResult & { closedApps: string[] }> {
+export async function cleanJunk(selection: Record<string, string[]>, opts: CleanOptions, emit: (p: CleanProgress) => void): Promise<CleanResult & { closedApps: string[]; breakdown: HistoryItem[] }> {
   const started = Date.now()
-  const result: CleanResult & { closedApps: string[] } = { freed: 0, removed: 0, skipped: 0, skippedSamples: [], durationMs: 0, closedApps: [] }
+  const result: CleanResult & { closedApps: string[]; breakdown: HistoryItem[] } = { freed: 0, removed: 0, skipped: 0, skippedSamples: [], durationMs: 0, closedApps: [], breakdown: [] }
   const jobs: { label: string; def: CategoryDef; paths: string[] }[] = []
   for (const [catId, itemIds] of Object.entries(selection)) {
     const r = lastScan.get(catId)
@@ -167,6 +169,7 @@ export async function cleanJunk(selection: Record<string, string[]>, opts: Clean
   const retry: string[] = []
   let done = 0
   for (const job of jobs) {
+    const had = result.freed
     emit({ done, total: jobs.length, label: job.label, freed: result.freed })
     if (job.def.run) {
       result.freed += await job.def.run().catch(() => 0)
@@ -179,6 +182,10 @@ export async function cleanJunk(selection: Record<string, string[]>, opts: Clean
       result.removed += Math.max(0, before.count - after.count)
     } else if ((job.def.disposal ?? 'delete') === 'trash') {
       for (const p of job.paths) {
+        if (!isDeletable(p)) {
+          result.skipped++
+          continue
+        }
         const s = await sizeOf(p)
         try {
           await shell.trashItem(p)
@@ -202,6 +209,7 @@ export async function cleanJunk(selection: Record<string, string[]>, opts: Clean
         for (const f of r.failed) if (result.skippedSamples.length < 20) result.skippedSamples.push(f)
       }
     }
+    result.breakdown.push({ label: job.label, bytes: result.freed - had })
     done++
   }
 
@@ -211,6 +219,7 @@ export async function cleanJunk(selection: Record<string, string[]>, opts: Clean
       emit({ done, total: jobs.length, label: 'Retrying files that were in use…', freed: result.freed })
       await new Promise((r) => setTimeout(r, 1500))
       const r = await removePaths(retry)
+      result.breakdown.push({ label: 'Files that were in use', bytes: r.freed })
       result.freed += r.freed
       result.removed += r.removed
       result.skipped += r.skipped

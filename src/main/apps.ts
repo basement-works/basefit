@@ -6,6 +6,7 @@ import { spawn } from 'node:child_process'
 import { app } from 'electron'
 import type { AppDetail, AppFolder, InstalledApp } from '../shared/types'
 import { exists, readDir, removePaths, sizeOf } from './fsutil'
+import { isDeletable } from './guard'
 import { forceRemove, ps, psJson, psq, runElevated } from './shell'
 
 const HOME = os.homedir()
@@ -291,7 +292,7 @@ export async function clearAppCache(id: string) {
 /* ---------- Uninstall ---------- */
 
 /** Folders we must never delete wholesale, even if an uninstall entry points at them. */
-function safeInstallDir(p: string | undefined): string | undefined {
+export function safeInstallDir(p: string | undefined): string | undefined {
   if (!p) return undefined
   const full = path.resolve(p.replace(/"/g, '').replace(/[\\/]+$/, ''))
   const parts = full.split(/[\\/]/).filter(Boolean)
@@ -317,6 +318,8 @@ function safeInstallDir(p: string | undefined): string | undefined {
   if (blocked.includes(lower)) return undefined
   if (lower.startsWith(winDir + '\\')) return undefined
   if (/\\(common files|windowsapps|microsoft|microsoft shared)$/i.test(lower)) return undefined
+  // Force remove deletes this folder from an elevated script, so the guard has its say here.
+  if (!isDeletable(full, { strict: true })) return undefined
   return full
 }
 

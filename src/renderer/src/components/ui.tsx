@@ -81,7 +81,7 @@ export function Indeterminate({ className }: { className?: string }) {
 }
 
 export function Dot({ className }: { className?: string }) {
-  return <span aria-hidden className={cx('breathe inline-block size-1.5 shrink-0 self-center rounded-full bg-accent align-middle', className)} />
+  return <span aria-hidden className={cx('breathe inline-block size-2 shrink-0 self-center rounded-full bg-(image:--ember) align-middle', className)} />
 }
 
 export function Tag({ children, tone = 'neutral', title }: { children: ReactNode; tone?: 'neutral' | 'amber' | 'accent' | 'red' | 'ok'; title?: string }) {
@@ -193,13 +193,13 @@ export function Switch({ on, onChange, label }: { on: boolean; onChange: (v: boo
       aria-checked={on}
       aria-label={label}
       onClick={() => onChange(!on)}
-      className={cx('group relative h-[22px] w-[38px] shrink-0 rounded-full transition-colors duration-200', on ? 'bg-accent' : 'bg-line-strong')}
+      className={cx('group relative h-[22px] w-[38px] shrink-0 rounded-full transition-colors duration-200', on ? 'bg-(--switch-on)' : 'bg-(--switch-off)')}
     >
       {/* The thumb stretches while pressed and keeps its far edge put — it feels like it's being pulled. */}
       <span
         className={cx(
-          'absolute top-[3px] left-[3px] h-4 w-4 rounded-full bg-white shadow-[0_1px_2px_rgb(0_0_0/0.18)] transition-[translate,width] duration-200 ease-out group-active:w-5',
-          on && 'translate-x-4 group-active:translate-x-3'
+          'absolute top-[3px] left-[3px] h-4 w-4 rounded-full shadow-[0_1px_2px_rgb(0_0_0/0.18)] transition-[translate,width,background-color] duration-200 ease-out group-active:w-5',
+          on ? 'translate-x-4 bg-(--thumb-on) group-active:translate-x-3' : 'bg-(--thumb-off)'
         )}
       />
     </button>

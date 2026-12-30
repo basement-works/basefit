@@ -2,11 +2,22 @@ import os from 'node:os'
 import path from 'node:path'
 import type { StorageKind, StorageReport, StorageSegment } from '../shared/types'
 import { readDir, sizeOf } from './fsutil'
+import { remember, type Part } from './changes'
 import { listDrives } from './system'
 import { ps, psJson } from './shell'
 
 const cache = new Map<string, StorageReport>()
-let running: { drive: string; abort: AbortController } | null = null
+const measuredAt = new Map<string, number>()
+/** A finished report is reused for this long, or until something is cleaned. */
+const FRESH = 10 * 60_000
+let running: { drive: string; abort: AbortController; emit: (r: StorageReport) => void } | null = null
+
+export const forgetStorage = () => measuredAt.clear()
+
+/** For the daily background look: never interrupts a measurement someone is watching. */
+export async function analyzeQuietly(letter: string) {
+  if (!running) await analyzeDrive(letter, () => {}, true)
+}
 
 const WHY: Record<string, { label: string; kind: StorageKind; why: string; action?: StorageSegment['action'] }> = {
   windows: { label: 'Windows', kind: 'system', why: 'System files, drivers and update backups.', action: { view: 'clean', label: 'Clean up' } },
@@ -51,11 +62,18 @@ async function recycleBytes(): Promise<number> {
 export async function analyzeDrive(letter: string, emit: (r: StorageReport) => void, refresh = false): Promise<StorageReport> {
   const drive = letter.replace(/[\\/]+$/, '').toUpperCase()
   const cached = cache.get(drive)
-  if (cached && !refresh && (cached.done || running?.drive === drive)) return cached
+  if (cached && !refresh) {
+    if (running?.drive === drive) {
+      running.emit = emit
+      return cached
+    }
+    if (cached.done && Date.now() - (measuredAt.get(drive) ?? 0) < FRESH) return cached
+  }
 
   running?.abort.abort()
   const abort = new AbortController()
-  running = { drive, abort }
+  const job = (running = { drive, abort, emit })
+  const parts: Part[] = []
 
   const info = (await listDrives()).find((d) => d.letter.toUpperCase() === drive)
   const root = drive + '\\'
@@ -86,7 +104,7 @@ export async function analyzeDrive(letter: string, emit: (r: StorageReport) => v
     report.segments = [...segs.values()].filter((s) => s.bytes > 0 || s.pending).sort((a, b) => b.bytes - a.bytes)
     if (force || Date.now() - lastEmit > 250) {
       lastEmit = Date.now()
-      emit({ ...report, segments: report.segments.map((s) => ({ ...s })) })
+      job.emit({ ...report, segments: report.segments.map((s) => ({ ...s })) })
     }
   }
 
@@ -99,6 +117,7 @@ export async function analyzeDrive(letter: string, emit: (r: StorageReport) => v
     jobs.push(
       sizeOf(p, abort.signal).then((r) => {
         s.bytes += r.bytes
+        parts.push({ path: p, area: s.label, bytes: r.bytes })
         const left = (open.get(key) ?? 1) - 1
         open.set(key, left)
         if (left === 0) s.pending = false
@@ -185,6 +204,11 @@ export async function analyzeDrive(letter: string, emit: (r: StorageReport) => v
   publish(true)
   await Promise.all(jobs)
   if (abort.signal.aborted) return report
+  for (const id of ['swap', 'bin', 'other']) {
+    const s = segs.get(id)
+    if (s && !parts.some((p) => s.paths.includes(p.path))) parts.push({ path: id, area: s.label, bytes: s.bytes })
+  }
+  if (report.total) report.changes = await remember(drive, report.total - report.free, parts).catch(() => undefined)
   const small = [...segs.values()].filter((s) => s.id.startsWith('dir:') && s.bytes < Math.max(512 * 1024 ** 2, (report.total - report.free) * 0.015))
   if (small.length > 1) {
     const merged = seg('dir:*', { label: 'Other folders', kind: 'folder', why: 'Smaller top-level folders combined.', action: { view: 'lens', label: 'Explore', path: root }, pending: false })
@@ -196,6 +220,7 @@ export async function analyzeDrive(letter: string, emit: (r: StorageReport) => v
   }
   for (const s of segs.values()) s.pending = false
   report.done = true
+  measuredAt.set(drive, Date.now())
   publish(true)
   if (running?.abort === abort) running = null
   return report

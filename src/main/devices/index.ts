@@ -1,5 +1,5 @@
 import path from 'node:path'
-import type { BluetoothDevice, CleanResult, DeviceSnapshot, PortableDevice, ScanCategory, ScanItem } from '../../shared/types'
+import type { HistoryItem, BluetoothDevice, CleanResult, DeviceSnapshot, PortableDevice, ScanCategory, ScanItem } from '../../shared/types'
 import { readDir, removePaths, sizeOfMany } from '../fsutil'
 import { psJson } from '../shell'
 import { listDrives, getSettings } from '../system'
@@ -107,7 +107,9 @@ export async function scanDrive(letter: string): Promise<ScanCategory[]> {
       const full = path.join(dir, e.name)
       if (e.isDirectory()) {
         const r = DIR_RULES.find((x) => x.re.test(e.name))
-        if (r) add(r.kind, full)
+        // The bin's own folder is protected; empty it instead.
+        if (r?.kind === 'bin') for (const c of await readDir(full)) add(r.kind, path.join(full, c.name))
+        else if (r) add(r.kind, full)
         else subs.push(full)
       } else {
         const r = FILE_RULES.find((x) => x.re.test(e.name))
@@ -131,16 +133,18 @@ export async function scanDrive(letter: string): Promise<ScanCategory[]> {
   return cats.sort((a, b) => b.bytes - a.bytes)
 }
 
-export async function cleanDrive(letter: string, selection: Record<string, string[]>, onProgress: (done: number, total: number, label: string) => void): Promise<CleanResult> {
+export async function cleanDrive(letter: string, selection: Record<string, string[]>, onProgress: (done: number, total: number, label: string) => void): Promise<CleanResult & { items: HistoryItem[] }> {
   const started = Date.now()
   const plan = drivePlan.get(letter) ?? new Map()
   const kinds = Object.keys(selection).filter((k) => selection[k].length && plan.has(k))
   const res: CleanResult = { freed: 0, removed: 0, skipped: 0, skippedSamples: [], durationMs: 0 }
+  const items: HistoryItem[] = []
   let done = 0
   for (const k of kinds) {
     onProgress(done, kinds.length, KINDS[k]?.name ?? k)
     const r = await removePaths(plan.get(k)!)
     res.freed += r.freed
+    items.push({ label: KINDS[k]?.name ?? k, bytes: r.freed })
     res.removed += r.removed
     res.skipped += r.skipped
     res.skippedSamples.push(...r.failed.slice(0, 5))
@@ -149,5 +153,5 @@ export async function cleanDrive(letter: string, selection: Record<string, strin
   onProgress(done, kinds.length, 'Done')
   drivePlan.delete(letter)
   res.durationMs = Date.now() - started
-  return res
+  return { ...res, items }
 }

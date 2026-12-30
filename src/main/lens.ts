@@ -1,6 +1,7 @@
 import path from 'node:path'
 import { promises as fsp } from 'node:fs'
 import type { LensEntry, LensUpdate } from '../shared/types'
+import { protectedReason } from './guard'
 import { readDir, sizeOf } from './fsutil'
 
 let token = 0
@@ -22,7 +23,8 @@ export async function openFolder(dir: string, emit: (u: LensUpdate) => void): Pr
     if (d.isSymbolicLink()) continue
     const full = path.join(dir, d.name)
     const cached = cache.get(full)
-    entries.push(cached ?? { name: d.name, path: full, isDir: d.isDirectory(), bytes: 0, files: 0, modified: 0, pending: true })
+    const locked = protectedReason(full, { strict: true }) !== null
+    entries.push(cached ? { ...cached, locked } : { name: d.name, path: full, isDir: d.isDirectory(), bytes: 0, files: 0, modified: 0, pending: true, locked })
   }
 
   ;(async () => {

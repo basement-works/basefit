@@ -20,7 +20,7 @@ const STEPS: Step[] = [
   { target: 'storage', view: 'storage', title: 'Storage', body: 'What’s taking space on a drive, and why. Each row links straight to the fix.' },
   { target: 'clean', view: 'clean', title: 'Clean up', body: 'Finds caches, logs and leftovers. You review the list first — what you confirm is deleted permanently.' },
   { target: 'apps', view: 'apps', title: 'Apps', body: 'Every app on this PC or your phone. Clear caches, or uninstall with leftovers.' },
-  { target: 'lens', view: 'lens', title: 'Space Lens', body: 'Browse any folder sorted by size to spot what’s big.' },
+  { target: 'lens', view: 'lens', title: 'Space Lens', body: 'See what’s big: folders, large files, and files you have twice.' },
   { target: 'projects', view: 'projects', title: 'Projects', body: 'Frees node_modules, vendor and build folders from projects you’re not working on.' },
   { target: 'devices', view: 'devices', title: 'Devices', body: 'Clean an Android phone over USB or Wi‑Fi, or a USB drive and SD card.' },
   { target: 'recovery', view: 'recovery', title: 'Recovery (beta)', body: 'Bring back deleted files, repair damaged photos and documents, and fix drives with errors or hidden files.' },

@@ -57,14 +57,16 @@ let roboBroken = false
  */
 async function roboSize(dir: string, signal?: AbortSignal): Promise<Size | null> {
   if (roboBroken || process.platform !== 'win32') return null
-  const src = dir.replace(/[\/]+$/, '') + (/^[A-Za-z]:$/.test(dir.replace(/[\/]+$/, '')) ? '\.' : '')
+  const bare = dir.replace(/[\\/]+$/, '')
+  // "C:" alone means the current folder on C:, so a drive root needs its backslash.
+  const src = /^[A-Za-z]:$/.test(bare) ? `${bare}\\` : bare
   return robo.run(
     () =>
       new Promise<Size | null>((resolve) => {
         if (signal?.aborted) return resolve(null)
         const child = execFile(
           'robocopy.exe',
-          [src, 'C:\__basefit_null__', '/L', '/S', '/NJH', '/NFL', '/NDL', '/BYTES', '/XJ', '/R:0', '/W:0', '/NC', '/NP'],
+          [src, 'C:\\__basefit_null__', '/L', '/S', '/NJH', '/NFL', '/NDL', '/BYTES', '/XJ', '/R:0', '/W:0', '/NC', '/NP'],
           { windowsHide: true, maxBuffer: 4 * 1024 * 1024 },
           (err, stdout) => {
             signal?.removeEventListener('abort', kill)

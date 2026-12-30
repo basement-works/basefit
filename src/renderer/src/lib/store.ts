@@ -52,6 +52,7 @@ export const useApp = create<AppState>((set, get) => ({
   deviceCount: 0,
   async load() {
     api.update.onState((update) => set({ update }))
+    api.onGo((view) => set({ view }))
     api.update.state().then((update) => set({ update }))
     // Each piece renders as soon as it arrives; drives (PowerShell) are the slowest.
     await Promise.all([

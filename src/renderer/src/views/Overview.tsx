@@ -1,15 +1,17 @@
 import { useState } from 'react'
-import { ArrowRight, HardDrive, Usb, Network } from 'lucide-react'
+import { ArrowRight, ChevronRight, HardDrive, Usb, Network } from 'lucide-react'
 import { useApp, type View } from '@/lib/store'
-import { BigBytes, Gauge, Meter, Page, Section, Tag, matches } from '@/components/ui'
+import { HistoryDialog } from '@/components/History'
+import { BigBytes, Button, Gauge, Meter, Page, Section, Tag, matches } from '@/components/ui'
 import { ago, bytes, count, cx, usedOf } from '@/lib/format'
 import type { Drive } from '@shared/types'
 import { health } from './Storage'
 import { Mascot, moodFor } from '@/components/Mascot'
 
 export default function Overview() {
-  const { drives, info, settings, go, phase, categories, deviceCount, lastScanAt } = useApp()
+  const { drives, info, settings, go, phase, categories, deviceCount, lastScanAt, updateSettings } = useApp()
   const [q, setQ] = useState('')
+  const [history, setHistory] = useState(false)
   const fixed = drives.filter((d) => d.kind === 'fixed')
   const found = categories.reduce((s, c) => s + c.bytes, 0)
 
@@ -29,7 +31,7 @@ export default function Overview() {
       view: 'clean'
     },
     { title: 'Apps', body: 'Uninstall cleanly, clear caches.', cta: 'Review', view: 'apps' },
-    { title: 'Space Lens', body: 'Folders, largest first.', cta: 'Explore', view: 'lens' },
+    { title: 'Space Lens', body: 'Big folders, large files and duplicates.', cta: 'Explore', view: 'lens' },
     { title: 'Projects', body: 'Old node_modules, vendor and build folders.', cta: 'Find', view: 'projects' },
     {
       title: 'Devices',
@@ -51,15 +53,33 @@ export default function Overview() {
           {fixed.map((d) => (
             <DriveGauge key={d.letter} d={d} onOpen={() => go('storage')} />
           ))}
-          <div className="relative flex flex-col rounded-xl border border-line bg-raised p-6">
+          <button onClick={() => setHistory(true)} className="press-sm group relative flex flex-col rounded-xl border border-line bg-raised p-6 text-left hover:shadow-soft">
             <Mascot mood={mood.mood} size={44} title={mood.line} className="absolute top-4 right-4 text-ink" />
             <p className="text-[12.5px] font-semibold text-muted">Cleaned with Basefit</p>
             <BigBytes value={settings?.stats.totalFreed ?? 0} className="mt-3 block text-[40px] leading-none font-semibold" />
-            <p className="mt-auto pt-5 text-[12.5px] text-muted">
+            <p className="mt-auto flex items-center gap-1 pt-5 text-[12.5px] text-muted">
               {settings?.stats.cleans ? `${count(settings.stats.cleans, 'cleanup')} · last ${ago(settings.stats.lastCleanAt ?? 0)}` : 'Nothing cleaned yet'}
+              <ChevronRight size={13} className="text-faint transition-transform group-hover:translate-x-0.5" />
+              <span className="sr-only">Open history</span>
             </p>
-          </div>
+          </button>
         </div>
+        <HistoryDialog open={history} onClose={() => setHistory(false)} />
+
+        {settings?.onboarded && !settings.watch && !settings.watchAsked && (
+          <div className="rise mt-4 flex items-center gap-4 rounded-xl border border-line bg-raised px-5 py-4">
+            <div className="min-w-0 flex-1">
+              <p className="font-medium">Want a heads-up before a drive fills up?</p>
+              <p className="mt-0.5 text-[13px] text-muted">Basefit stays quietly in the tray and only speaks up when space runs low.</p>
+            </div>
+            <Button variant="ghost" onClick={() => updateSettings({ watchAsked: true })}>
+              Not now
+            </Button>
+            <Button variant="primary" onClick={() => updateSettings({ watch: true, watchAsked: true })}>
+              Turn on
+            </Button>
+          </div>
+        )}
 
         {shownActions.length > 0 && (
           <Section label="Next steps" className="mt-9">

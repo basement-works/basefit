@@ -1,6 +1,7 @@
 import path from 'node:path'
 import { promises as fsp } from 'node:fs'
-import type { ProjectArtifact } from '../shared/types'
+import type { HistoryItem, ProjectArtifact } from '../shared/types'
+import { isExcluded } from './guard'
 import { exists, readDir, removePaths, sizeOf } from './fsutil'
 
 /** Build artifacts that are always safe to regenerate, with the manifest that proves it. */
@@ -57,14 +58,14 @@ export async function scanProjects(roots: string[], emit: (a: ProjectArtifact) =
   const map = new Map<string, string>()
 
   const visit = async (dir: string, depth: number): Promise<void> => {
-    if (signal.aborted || depth > 7) return
+    if (signal.aborted || depth > 7 || isExcluded(dir)) return
     const entries = await readDir(dir)
     const names = new Set(entries.map((e) => e.name))
     const subdirs: string[] = []
     for (const e of entries) {
       if (!e.isDirectory() || e.isSymbolicLink()) continue
       const rule = RULE_BY_DIR.get(e.name)
-      if (rule && (!rule.needs || (await hasManifest(dir, rule.needs, names)))) {
+      if (rule && !isExcluded(path.join(dir, e.name)) && (!rule.needs || (await hasManifest(dir, rule.needs, names)))) {
         const full = path.join(dir, e.name)
         const size = await sizeOf(full, signal)
         if (size.bytes < 1024 * 1024 && rule.dir !== 'node_modules') continue
@@ -102,11 +103,13 @@ export async function purgeProjects(ids: string[], onProgress: (done: number, fr
   let done = 0
   let freed = 0
   let skipped = 0
+  const items: HistoryItem[] = []
   for (const p of paths) {
     const r = await removePaths([p])
     freed += r.freed
+    if (r.freed) items.push({ label: `${path.basename(path.dirname(p))} · ${path.basename(p)}`, path: p, bytes: r.freed })
     skipped += r.skipped
     onProgress(++done, freed)
   }
-  return { freed, removed: done, skipped }
+  return { freed, removed: done, skipped, items }
 }

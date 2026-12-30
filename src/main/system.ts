@@ -3,6 +3,7 @@ import path from 'node:path'
 import { promises as fsp } from 'node:fs'
 import { app } from 'electron'
 import type { Drive, Settings } from '../shared/types'
+import { setExcluded } from './guard'
 import { psJson } from './shell'
 
 interface RawDisk {
@@ -39,6 +40,9 @@ const DEFAULTS: Settings = {
   adbPath: '',
   deepClean: false,
   onboarded: false,
+  watch: false,
+  watchAsked: false,
+  excluded: [],
   stats: { totalFreed: 0, cleans: 0, lastCleanAt: null }
 }
 
@@ -68,14 +72,24 @@ export async function getSettings(): Promise<Settings> {
   } catch {
     current = { ...DEFAULTS, projectRoots: await defaultRoots() }
   }
+  setExcluded(current!.excluded)
   return current!
 }
+
+let saving: Promise<void> = Promise.resolve()
 
 export async function saveSettings(patch: Partial<Settings>): Promise<Settings> {
   const s = { ...(await getSettings()), ...patch }
   current = s
-  await fsp.mkdir(path.dirname(file()), { recursive: true })
-  await fsp.writeFile(file(), JSON.stringify(s, null, 2))
+  setExcluded(s.excluded)
+  // A full disk must not undo the choice for this session, or cut the saved file in half.
+  saving = saving.then(async () => {
+    const f = file()
+    await fsp.mkdir(path.dirname(f), { recursive: true })
+    await fsp.writeFile(f + '.tmp', JSON.stringify(s, null, 2))
+    await fsp.rename(f + '.tmp', f)
+  }).catch((e) => console.warn('[basefit] could not save settings:', e))
+  await saving
   return s
 }
 

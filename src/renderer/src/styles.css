@@ -27,6 +27,11 @@
   --ok-soft: #e6efe5;
   --hover: rgb(20 20 23 / 0.045);
   --active: rgb(20 20 23 / 0.07);
+  /* Switches have their own colours: an inverted accent would glare in the dark and hide the thumb. */
+  --switch-on: #141417;
+  --switch-off: #d4d0c6;
+  --thumb-on: #ffffff;
+  --thumb-off: #ffffff;
   --shadow: 0 0 0 0.5px rgb(20 20 23 / 0.06), 0 4px 20px rgb(20 20 23 / 0.04);
   color-scheme: light;
 }
@@ -56,6 +61,10 @@
   --ok-soft: #26352a;
   --hover: rgb(243 242 239 / 0.05);
   --active: rgb(243 242 239 / 0.08);
+  --switch-on: #6a6a78;
+  --switch-off: #2c2c34;
+  --thumb-on: #ffffff;
+  --thumb-off: #8d8c97;
   --shadow: 0 0 0 0.5px rgb(0 0 0 / 0.25), 0 6px 24px rgb(0 0 0 / 0.22);
   color-scheme: dark;
 }

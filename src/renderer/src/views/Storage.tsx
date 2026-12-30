@@ -4,7 +4,7 @@ import type { StorageReport, StorageSegment } from '@shared/types'
 import { useApp } from '@/lib/store'
 import { api } from '@/lib/api'
 import { BigBytes, Button, Dot, Page, Ring, Tag, matches, rankColor } from '@/components/ui'
-import { bytes, cx, usedOf } from '@/lib/format'
+import { ago, bytes, cx, usedOf } from '@/lib/format'
 import { load, save } from '@/lib/cache'
 import { compact } from '@/lib/segments'
 
@@ -203,6 +203,8 @@ export default function Storage() {
           </div>
         </div>
 
+        <Changes report={report?.done ? report : snapshot} onOpen={(p) => go('lens', p)} />
+
         <h2 className="mt-9 mb-2.5 text-[12.5px] font-semibold text-muted">What’s using space</h2>
         <div className="stagger overflow-hidden rounded-xl border border-line bg-raised">
           {visible.map((s, i) => {
@@ -256,5 +258,49 @@ export default function Storage() {
         </div>
       </div>
     </Page>
+  )
+}
+
+const signed = (n: number) => `${n > 0 ? '+' : '−'}${bytes(Math.abs(n))}`
+
+/** What grew or shrank since the last measurement about a week ago. Nothing to compare, nothing shown. */
+function Changes({ report, onOpen }: { report: StorageReport | null; onOpen: (path: string) => void }) {
+  const c = report?.changes
+  if (!c) return null
+  const still = !c.items.length && Math.abs(c.net) < 200 * 1024 ** 2
+  return (
+    <section className="mt-9">
+      <h2 className="mb-2.5 flex items-baseline justify-between text-[12.5px] font-semibold text-muted">
+        What changed
+        <span className="font-normal text-faint">compared with {ago(c.since)}</span>
+      </h2>
+      <div className="overflow-hidden rounded-xl border border-line bg-raised">
+        <p className={cx('px-5 py-3.5 text-[13.5px]', c.items.length > 0 && 'border-b border-line')}>
+          {still ? (
+            <span className="text-muted">Nothing much. This drive is about as full as it was.</span>
+          ) : (
+            <>
+              <span className="font-medium">{c.net >= 0 ? `${bytes(c.net)} more in use` : `${bytes(-c.net)} less in use`}</span>
+              <span className="text-muted">{c.items[0] && c.items[0].delta > 0 && c.net > 0 ? `, mostly ${c.items[0].label}.` : '.'}</span>
+            </>
+          )}
+        </p>
+        {c.items.map((i) => (
+          <button
+            key={i.path ?? i.label + i.area}
+            disabled={!i.path}
+            onClick={() => i.path && onOpen(i.path)}
+            className="group flex w-full items-center gap-4 border-t border-line px-5 py-2.5 text-left first-of-type:border-t-0 enabled:hover:bg-hover"
+          >
+            <span className="min-w-0 flex-1 truncate text-[13.5px]">
+              {i.label}
+              {i.area && i.area !== i.label && <span className="ml-2 text-[12px] text-muted">{i.area}</span>}
+            </span>
+            <span className={cx('num shrink-0 text-[13px] font-medium', i.delta > 0 ? 'text-ink' : 'text-ok')}>{signed(i.delta)}</span>
+            <ArrowRight size={13} className={cx('shrink-0 text-faint', !i.path && 'invisible')} />
+          </button>
+        ))}
+      </div>
+    </section>
   )
 }

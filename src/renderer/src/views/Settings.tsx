@@ -1,4 +1,5 @@
 import { createContext, useContext, useState, type ReactNode } from 'react'
+import { Plus, X } from 'lucide-react'
 import { useApp } from '@/lib/store'
 import { api } from '@/lib/api'
 import { Button, Page, Segmented, Switch, matches } from '@/components/ui'
@@ -29,6 +30,39 @@ export default function SettingsView() {
             ]}
             onChange={(theme) => updateSettings({ theme })}
           />
+        </Row>
+        <Row label="Watch my drives" hint="Stays in the tray, starts with Windows, and tells you when space runs low.">
+          <Switch on={settings.watch} onChange={(watch) => updateSettings({ watch, watchAsked: true })} label="Watch my drives" />
+        </Row>
+        <Row
+          label="Never touch"
+          hint="Basefit removes nothing in these folders."
+          below={
+            settings.excluded.length > 0 && (
+              <ul className="mt-3 space-y-1">
+                {settings.excluded.map((p) => (
+                  <li key={p} className="flex h-9 items-center gap-2 rounded-lg bg-panel pr-1.5 pl-3">
+                    <span className="selectable min-w-0 flex-1 truncate text-[13px] text-ink-2" title={p}>
+                      {p}
+                    </span>
+                    <button aria-label={`Remove ${p}`} className="grid size-6 place-items-center rounded-md text-faint hover:bg-hover hover:text-ink" onClick={() => updateSettings({ excluded: settings.excluded.filter((x) => x !== p) })}>
+                      <X size={13} />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )
+          }
+        >
+          <Button
+            size="sm"
+            onClick={async () => {
+              const p = await api.sys.pickFolder()
+              if (p && !settings.excluded.some((x) => x.toLowerCase() === p.toLowerCase())) updateSettings({ excluded: [...settings.excluded, p] })
+            }}
+          >
+            <Plus size={14} /> Add folder
+          </Button>
         </Row>
         <Row label="Deep clean" hint="Also scan system areas and work around locked files.">
           <Switch on={settings.deepClean} onChange={(deepClean) => updateSettings({ deepClean })} label="Deep clean" />
@@ -75,7 +109,7 @@ export default function SettingsView() {
         <Row label="Updates" hint="New versions install in place — your settings are kept.">
           <UpdateControls />
         </Row>
-        <Row label="About" hint="Basefit by Basement Works. Deletes permanently — you always review first.">
+        <Row label="About" hint="Basefit by Basement Works. You always review before anything is removed.">
           <span className="num text-[13px] text-muted">Version {update?.current ?? "—"}</span>
         </Row>
       </div>
@@ -84,16 +118,19 @@ export default function SettingsView() {
   )
 }
 
-function Row({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
+function Row({ label, hint, below, children }: { label: string; hint?: string; below?: ReactNode; children: ReactNode }) {
   const q = useContext(Query)
   if (!matches(q, label, hint)) return null
   return (
-    <div className="flex items-center justify-between gap-8 py-4">
+    <div className="py-4">
+    <div className="flex items-center justify-between gap-8">
       <div className="min-w-0">
         <div className="font-medium">{label}</div>
         {hint && <div className="mt-0.5 truncate text-[12.5px] text-muted">{hint}</div>}
       </div>
       <div className="shrink-0">{children}</div>
+    </div>
+    {below}
     </div>
   )
 }
